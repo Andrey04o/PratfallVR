@@ -18,7 +18,7 @@ public partial class VrUi : Node3D
 	private const float BackdropCoverage = 0.95f;
 	private const int HudUpdateInterval = 3;
 
-	private const string PanelShaderCode = @"
+	public const string PanelShaderCode = @"
 shader_type spatial;
 render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, depth_test_disabled;
 
@@ -332,11 +332,6 @@ void fragment() {
 			_initialised = true;
 			_yawSet = false;
 
-			if (GodotObject.IsInstanceValid(_hands))
-			{
-				_hands.SetPointerVisible(menuMode);
-			}
-
 			ApplyAnchoring(menuMode);
 		}
 
@@ -381,7 +376,7 @@ void fragment() {
 		GD.Print($"[PratfallVR] fps {Engine.GetFramesPerSecond()} ui viewport {_size} hud interval {HudUpdateInterval}");
 	}
 
-	private static bool IsMenuMode()
+	public static bool IsMenuMode()
 	{
 		return InputManager.IsCursorVisible || !GodotObject.IsInstanceValid(Player.LocalPlayer);
 	}

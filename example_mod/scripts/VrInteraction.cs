@@ -1,0 +1,150 @@
+using Godot;
+
+public partial class VrInteraction : Node3D
+{
+	private static readonly StringName LastInteractable = "_lastInteractable";
+
+	private const float DefaultReach = 1.2f;
+	private const float ReticleClearance = 0.05f;
+
+	private VrHands _hands;
+	private Node3D _anchor;
+	private InteractionComponent _interaction;
+	private Area3D _area;
+	private Node _areaParent;
+	private Transform3D _areaTransform;
+	private float _reach = DefaultReach;
+	private bool _moved;
+
+	public void Setup(VrHands hands)
+	{
+		_hands = hands;
+	}
+
+	public override void _Ready()
+	{
+		ProcessPriority = 1002;
+
+		_anchor = new Node3D { Name = "InteractAnchor" };
+		_hands.RightAim.AddChild(_anchor);
+	}
+
+	public override void _ExitTree()
+	{
+		Restore();
+	}
+
+	public void Bind(Player player, Camera3D gameCamera)
+	{
+		if (_moved || !GodotObject.IsInstanceValid(player) || !GodotObject.IsInstanceValid(gameCamera))
+		{
+			return;
+		}
+
+		InteractionComponent interaction = player.InteractionComponent;
+		if (interaction == null || !GodotObject.IsInstanceValid(interaction.InteractionArea))
+		{
+			return;
+		}
+
+		_interaction = interaction;
+		_area = interaction.InteractionArea;
+		_areaParent = _area.GetParent();
+		_areaTransform = _area.Transform;
+
+		Transform3D local = gameCamera.GlobalTransform.AffineInverse() * _area.GlobalTransform;
+		_area.Reparent(_anchor, keepGlobalTransform: false);
+		_area.Transform = local;
+
+		_reach = local.Origin.Length() + HalfHeight(interaction) + ReticleClearance;
+		_moved = true;
+
+		GD.Print($"[PratfallVR] interaction area was {_areaParent.GetPath()}, local {local.Origin}, reach {_reach:F2}");
+	}
+
+	public void Unbind()
+	{
+		Restore();
+	}
+
+	private static float HalfHeight(InteractionComponent interaction)
+	{
+		if (GodotObject.IsInstanceValid(interaction.InteractionAreaCollider)
+			&& interaction.InteractionAreaCollider.Shape is CylinderShape3D cylinder)
+		{
+			return cylinder.Height * 0.5f;
+		}
+		return DefaultReach * 0.5f;
+	}
+
+	private void Restore()
+	{
+		if (!_moved)
+		{
+			return;
+		}
+
+		_moved = false;
+
+		if (GodotObject.IsInstanceValid(_area) && GodotObject.IsInstanceValid(_areaParent))
+		{
+			_area.Reparent(_areaParent, keepGlobalTransform: false);
+			_area.Transform = _areaTransform;
+		}
+
+		_area = null;
+		_areaParent = null;
+		_interaction = null;
+	}
+
+	public override void _Process(double delta)
+	{
+		if (!GodotObject.IsInstanceValid(_hands))
+		{
+			return;
+		}
+
+		if (VrUi.IsMenuMode())
+		{
+			return;
+		}
+
+		if (!_moved || !_hands.TryGetRay(out Vector3 origin, out Vector3 direction))
+		{
+			_hands.HidePointer();
+			return;
+		}
+
+		Node3D target = GetTarget();
+		if (target == null)
+		{
+			_hands.ShowNoHit(_reach);
+			return;
+		}
+
+		Vector3 position = target.GlobalPosition;
+		Vector3 normal = origin - position;
+		if (normal.LengthSquared() < 0.0001f)
+		{
+			_hands.ShowNoHit(_reach);
+			return;
+		}
+
+		float distance = normal.Length();
+		normal /= distance;
+
+		Vector3 up = Mathf.Abs(normal.Dot(Vector3.Up)) > 0.99f ? direction : Vector3.Up;
+		_hands.ShowHit(position, Basis.LookingAt(-normal, up), distance);
+	}
+
+	private Node3D GetTarget()
+	{
+		if (!GodotObject.IsInstanceValid(_interaction))
+		{
+			return null;
+		}
+
+		InteractableComponent interactable = _interaction.Get(LastInteractable).As<InteractableComponent>();
+		return GodotObject.IsInstanceValid(interactable) ? interactable : null;
+	}
+}

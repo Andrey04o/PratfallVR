@@ -5,18 +5,28 @@ public partial class VrRig : Node3D
 	private const float PitchLimit = 1.5607964f;
 	private const float TurnSpeed = 2f;
 	private const float DefaultStandingHeight = 1.6f;
+	private const float RoomMinGap = 0.12f;
+	private const float RoomMaxGap = 1.2f;
+	private const float RoomRecenterSpeed = 2f;
+	private const float RoomForceMultiplier = 1.2f;
+	private const float StickDeadzone = 0.15f;
 
 	private XROrigin3D _origin;
 	private XRCamera3D _camera;
 	private VrUi _ui;
 	private VrHands _hands;
 	private VrInput _input;
+	private VrInteraction _interaction;
+	private VrHandUi _leftUi;
+	private VrHandUi _rightUi;
 	private Camera3D _gameCamera;
 	private Player _player;
 	private FirstPersonMovementComponent _movement;
 	private float _standingHeight = DefaultStandingHeight;
 	private float _headHeight = 1.18f;
 	private float _turnYaw;
+	private Vector2 _originOffset;
+	private Vector2 _prevAnchor;
 	private bool _attached;
 	private bool _calibrated;
 	private bool _dumped;
@@ -46,6 +56,12 @@ public partial class VrRig : Node3D
 		_ui.Setup(_camera, _hands, _origin);
 		AddChild(_ui);
 
+		_interaction = new VrInteraction { Name = "VrInteraction" };
+		_interaction.Setup(_hands);
+		AddChild(_interaction);
+
+		CreateHandUi();
+
 		PlayerManager.OnPlayerJoined += OnPlayerJoined;
 		PlayerManager.OnPlayerLeft += OnPlayerLeft;
 
@@ -54,6 +70,21 @@ public partial class VrRig : Node3D
 		GD.Print($"[PratfallVR] physics interpolation: {ProjectSettings.GetSetting("physics/common/physics_interpolation", false)}");
 		LogTrackers();
 		GD.Print("[PratfallVR] rig ready");
+	}
+
+	private void CreateHandUi()
+	{
+		_leftUi = new VrHandUi { Name = "VrLeftUi" };
+		_leftUi.Setup(_camera, new Vector2I(640, 1010), new Vector3(0f, 0.03f, 0.02f), new Vector3(-55f, 0f, 0f));
+		_leftUi.Add("HitPointsBarBox", new Vector2(0f, 0f));
+		_leftUi.Add("ToolsContainer", new Vector2(130f, 355f));
+		_hands.Left.AddChild(_leftUi);
+
+		_rightUi = new VrHandUi { Name = "VrRightUi" };
+		_rightUi.Setup(_camera, new Vector2I(790, 470), new Vector3(0f, 0.03f, -0.01f), new Vector3(-55f, 0f, 0f));
+		_rightUi.Add("GoldCoinsBox", new Vector2(195f, 0f));
+		_rightUi.Add("InventorySlots", new Vector2(13f, 140f));
+		_hands.Right.AddChild(_rightUi);
 	}
 
 	public override void _ExitTree()
@@ -75,11 +106,67 @@ public partial class VrRig : Node3D
 	{
 		ApplyTurnInput(delta);
 
-		if (IsBound())
+		if (!IsBound())
 		{
-			PlaceOrigin();
-			ApplyHeadRotation();
+			return;
 		}
+
+		Vector2 anchor = new Vector2(_player.GlobalPosition.X, _player.GlobalPosition.Z);
+		Basis desired = Basis.FromEuler(new Vector3(0f, _turnYaw, 0f), EulerOrder.Yxz);
+		Vector3 headLocal = desired * _camera.Position;
+		Vector2 head = new Vector2(headLocal.X, headLocal.Z);
+
+		CompensateOrigin(anchor, head);
+		PlaceOrigin(desired);
+		ApplyRoomScale(anchor, head, delta);
+		ApplyHeadRotation();
+	}
+
+	private void CompensateOrigin(Vector2 anchor, Vector2 head)
+	{
+		Vector2 move = anchor - _prevAnchor;
+		_prevAnchor = anchor;
+
+		Vector2 camera = anchor + _originOffset + head;
+		float current = anchor.DistanceSquaredTo(camera);
+
+		if (new Vector2(anchor.X + move.X, anchor.Y).DistanceSquaredTo(camera) < current)
+		{
+			_originOffset.X -= move.X;
+		}
+
+		if (new Vector2(anchor.X, anchor.Y + move.Y).DistanceSquaredTo(camera) < current)
+		{
+			_originOffset.Y -= move.Y;
+		}
+	}
+
+	private void ApplyRoomScale(Vector2 anchor, Vector2 head, double delta)
+	{
+		Vector2 gap = _originOffset + head;
+		float length = gap.Length();
+
+		float stick = GodotObject.IsInstanceValid(_input) ? _input.MoveAxis.Length() : 0f;
+		if (stick > StickDeadzone || InputManager.IsCursorVisible)
+		{
+			_originOffset = _originOffset.MoveToward(_originOffset - gap, RoomRecenterSpeed * (float)delta);
+			return;
+		}
+
+		if (length > RoomMaxGap)
+		{
+			_originOffset -= gap;
+			return;
+		}
+
+		if (length < RoomMinGap || !_movement.IsGrounded)
+		{
+			return;
+		}
+
+		Vector3 direction = new Vector3(gap.X, 0f, gap.Y) / length;
+		float strength = Mathf.Min(length / RoomMaxGap, 1f) * RoomForceMultiplier;
+		_player.ApplyCentralForce(direction * strength * _movement.BaseSpeed * (float)delta * 1000f);
 	}
 
 	private void OnPlayerJoined(Player player)
@@ -206,20 +293,18 @@ public partial class VrRig : Node3D
 		return null;
 	}
 
-	private void PlaceOrigin()
+	private void PlaceOrigin(Basis desired)
 	{
 		if (!_attached)
 		{
 			return;
 		}
 
-		Basis parentBasis = _player.GlobalBasis.Orthonormalized();
-		Basis inverse = parentBasis.Inverse();
-		Basis desired = Basis.FromEuler(new Vector3(0f, _turnYaw, 0f), EulerOrder.Yxz);
+		Basis inverse = _player.GlobalBasis.Orthonormalized().Inverse();
 
 		_origin.Transform = new Transform3D(
 			inverse * desired,
-			inverse * new Vector3(0f, _headHeight - _standingHeight, 0f));
+			inverse * new Vector3(_originOffset.X, _headHeight - _standingHeight, _originOffset.Y));
 	}
 
 	private void Attach()
@@ -232,6 +317,14 @@ public partial class VrRig : Node3D
 		_origin.Reparent(_player, keepGlobalTransform: false);
 		_player.TreeExiting += Detach;
 		_attached = true;
+		_originOffset = Vector2.Zero;
+		_prevAnchor = new Vector2(_player.GlobalPosition.X, _player.GlobalPosition.Z);
+
+		if (GodotObject.IsInstanceValid(_interaction))
+		{
+			_interaction.Bind(_player, _movement.Camera);
+		}
+
 		GD.Print("[PratfallVR] rig attached to player body");
 	}
 
@@ -243,6 +336,12 @@ public partial class VrRig : Node3D
 		}
 
 		_attached = false;
+		_originOffset = Vector2.Zero;
+
+		if (GodotObject.IsInstanceValid(_interaction))
+		{
+			_interaction.Unbind();
+		}
 
 		if (GodotObject.IsInstanceValid(_player))
 		{

@@ -1,0 +1,181 @@
+using System.Collections.Generic;
+using Godot;
+
+public partial class VrHandUi : Node3D
+{
+	private class Entry
+	{
+		public string Name;
+		public Vector2 Position;
+		public Control Node;
+	}
+
+	private const float PixelsPerMetre = 4200f;
+
+	private Vector2I _size;
+	private Vector3 _offset;
+	private Vector3 _euler;
+	private SubViewport _viewport;
+	private Control _root;
+	private MeshInstance3D _panel;
+	private XRCamera3D _camera;
+	private Control _hudRoot;
+	private bool _adopted;
+
+	private readonly List<Entry> _entries = new List<Entry>();
+
+	public void Setup(XRCamera3D camera, Vector2I size, Vector3 offset, Vector3 eulerDegrees)
+	{
+		_camera = camera;
+		_size = size;
+		_offset = offset;
+		_euler = eulerDegrees;
+	}
+
+	public void Add(string name, Vector2 position)
+	{
+		_entries.Add(new Entry { Name = name, Position = position });
+	}
+
+	public override void _Ready()
+	{
+		ProcessPriority = 1003;
+		PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
+
+		_viewport = new SubViewport
+		{
+			Name = "HandUiViewport",
+			Size = _size,
+			TransparentBg = true,
+			RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
+			HandleInputLocally = false
+		};
+		AddChild(_viewport);
+
+		_root = new Control
+		{
+			Name = "HandUiRoot",
+			Size = _size,
+			MouseFilter = Control.MouseFilterEnum.Ignore
+		};
+		_viewport.AddChild(_root);
+
+		_panel = new MeshInstance3D
+		{
+			Name = "HandUiPanel",
+			Mesh = new QuadMesh { Size = new Vector2(_size.X / PixelsPerMetre, _size.Y / PixelsPerMetre) },
+			Transform = new Transform3D(
+				Basis.FromEuler(new Vector3(Mathf.DegToRad(_euler.X), Mathf.DegToRad(_euler.Y), Mathf.DegToRad(_euler.Z)), EulerOrder.Yxz),
+				_offset),
+			Visible = false
+		};
+		AddChild(_panel);
+
+		ShaderMaterial material = new ShaderMaterial
+		{
+			Shader = new Shader { Code = VrUi.PanelShaderCode }
+		};
+		material.SetShaderParameter("ui_texture", _viewport.GetTexture());
+		_panel.MaterialOverride = material;
+	}
+
+	public override void _Process(double delta)
+	{
+		if (_adopted && !GodotObject.IsInstanceValid(_hudRoot))
+		{
+			Release();
+		}
+
+		if (!_adopted)
+		{
+			TryAdopt();
+		}
+
+		UpdatePanel();
+	}
+
+	private void TryAdopt()
+	{
+		PlayerHudController hud = PlayerHudController.Instance;
+		if (!GodotObject.IsInstanceValid(hud) || !GodotObject.IsInstanceValid(hud.RootControl))
+		{
+			return;
+		}
+
+		foreach (Entry entry in _entries)
+		{
+			if (hud.RootControl.FindChild(entry.Name, recursive: true, owned: false) is not Control)
+			{
+				return;
+			}
+		}
+
+		_hudRoot = hud.RootControl;
+
+		foreach (Entry entry in _entries)
+		{
+			Control node = _hudRoot.FindChild(entry.Name, recursive: true, owned: false) as Control;
+			Vector2 size = node.Size;
+
+			node.Reparent(_root, keepGlobalTransform: false);
+			node.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+			node.Position = entry.Position;
+			node.Size = size;
+
+			entry.Node = node;
+		}
+
+		_adopted = true;
+		GD.Print($"[PratfallVR] {Name} adopted {_entries.Count} hud elements");
+	}
+
+	private void Release()
+	{
+		foreach (Entry entry in _entries)
+		{
+			if (GodotObject.IsInstanceValid(entry.Node))
+			{
+				entry.Node.QueueFree();
+			}
+			entry.Node = null;
+		}
+
+		_hudRoot = null;
+		_adopted = false;
+	}
+
+	private void UpdatePanel()
+	{
+		if (!GodotObject.IsInstanceValid(_panel))
+		{
+			return;
+		}
+
+		if (!_adopted || !GodotObject.IsInstanceValid(_camera) || IsHudHidden())
+		{
+			_panel.Visible = false;
+			return;
+		}
+
+		Vector3 toCamera = _camera.GlobalPosition - _panel.GlobalPosition;
+		_panel.Visible = _panel.GlobalBasis.Z.Dot(toCamera) > 0f;
+	}
+
+	private bool IsHudHidden()
+	{
+		if (!_hudRoot.IsVisibleInTree())
+		{
+			return true;
+		}
+
+		for (Node current = _hudRoot.GetParent(); current != null; current = current.GetParent())
+		{
+			if (current is CanvasLayer layer)
+			{
+				return !layer.Visible;
+			}
+		}
+
+		return false;
+	}
+}

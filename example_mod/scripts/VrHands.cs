@@ -36,6 +36,8 @@ public partial class VrHands : Node3D
 
 	public XRController3D Right => _rightGrip;
 
+	public XRController3D RightAim => _rightAim;
+
 	public override void _Ready()
 	{
 		ProcessPriority = 999;
@@ -46,7 +48,7 @@ public partial class VrHands : Node3D
 
 		CreateLaser();
 		CreateReticle();
-		SetPointerVisible(false);
+		HidePointer();
 	}
 
 	private XRController3D CreateController(string name, string tracker, string pose, bool withModel)
@@ -161,15 +163,16 @@ public partial class VrHands : Node3D
 		return true;
 	}
 
-	public void SetPointerVisible(bool visible)
+	public void HidePointer()
 	{
-		_laser.Visible = visible;
-		_reticle.Visible = visible;
+		_laser.Visible = false;
+		_reticle.Visible = false;
 	}
 
 	public void ShowHit(Vector3 position, Basis surface, float distance)
 	{
 		SetLaserLength(distance);
+		_laser.Visible = true;
 
 		Basis oriented = surface.Orthonormalized();
 		float scale = ReticleAngularScale * distance;
@@ -179,9 +182,10 @@ public partial class VrHands : Node3D
 		_reticle.Visible = true;
 	}
 
-	public void ShowNoHit()
+	public void ShowNoHit(float length = DefaultLaserLength)
 	{
-		SetLaserLength(DefaultLaserLength);
+		SetLaserLength(length);
+		_laser.Visible = true;
 		_reticle.Visible = false;
 	}
 
