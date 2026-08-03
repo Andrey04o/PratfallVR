@@ -113,10 +113,6 @@ public partial class VrRig : Node3D
 
 		if (!IsBound())
 		{
-			if (GodotObject.IsInstanceValid(_input))
-			{
-				_input.RoomAxis = Vector2.Zero;
-			}
 			return;
 		}
 
@@ -126,8 +122,8 @@ public partial class VrRig : Node3D
 		Vector2 head = new Vector2(headLocal.X, headLocal.Z);
 
 		CompensateOrigin(anchor, head);
-		PlaceOrigin(desired, ComputeHeight(delta));
 		ApplyRoomScale(head, delta);
+		PlaceOrigin(desired, ComputeHeight(delta));
 		ApplyHeadRotation();
 	}
 
@@ -184,17 +180,11 @@ public partial class VrRig : Node3D
 
 	private void ApplyRoomScale(Vector2 head, double delta)
 	{
-		if (!GodotObject.IsInstanceValid(_input))
-		{
-			return;
-		}
-
-		_input.RoomAxis = Vector2.Zero;
-
 		Vector2 gap = _originOffset + head;
 		float length = gap.Length();
 
-		if (_input.MoveAxis.Length() > StickDeadzone || InputManager.IsCursorVisible || !VrSettings.RoomScale)
+		bool steering = GodotObject.IsInstanceValid(_input) && _input.MoveAxis.Length() > StickDeadzone;
+		if (steering || InputManager.IsCursorVisible || !VrSettings.RoomScale)
 		{
 			_originOffset = _originOffset.MoveToward(_originOffset - gap, VrSettings.RoomRecenterSpeed * (float)delta);
 			return;
@@ -206,25 +196,16 @@ public partial class VrRig : Node3D
 			return;
 		}
 
-		if (length < VrSettings.RoomMinGap || !_movement.IsGrounded || !GodotObject.IsInstanceValid(_movement.Camera))
+		if (length < VrSettings.RoomMinGap || !_movement.IsGrounded)
 		{
 			return;
 		}
 
-		Vector3 direction = new Vector3(gap.X, 0f, gap.Y) / length;
-		Vector3 forward = Vector3.Forward.Rotated(Vector3.Up, _movement.Camera.GlobalRotation.Y);
-		Vector3 right = _movement.Camera.GlobalBasis.X.Normalized();
+		Vector2 step = gap * (Mathf.Min(length, VrSettings.RoomCatchupSpeed * (float)delta) / length);
 
-		float ramp = Mathf.Clamp(
-			(length - VrSettings.RoomMinGap) / Mathf.Max(VrSettings.RoomMaxGap - VrSettings.RoomMinGap, 0.001f),
-			0f, 1f);
-		float strength = Mathf.Lerp(VrSettings.RoomMinInput, 1f, ramp);
-
-		_input.RoomAxis = new Vector2(direction.Dot(right), direction.Dot(forward)) * strength;
-
-		float speed = Mathf.Min(length / (float)delta, VrSettings.RoomCatchupSpeed);
-		Vector3 velocity = _player.LinearVelocity;
-		_player.LinearVelocity = new Vector3(direction.X * speed, velocity.Y, direction.Z * speed);
+		_player.GlobalPosition += new Vector3(step.X, 0f, step.Y);
+		_originOffset -= step;
+		_prevAnchor = new Vector2(_player.GlobalPosition.X, _player.GlobalPosition.Z);
 	}
 
 	private void OnPlayerJoined(Player player)

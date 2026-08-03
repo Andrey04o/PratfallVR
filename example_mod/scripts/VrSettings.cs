@@ -23,9 +23,8 @@ public static class VrSettings
 	public static bool RoomScale = true;
 	public static float RoomMinGap = 0.05f;
 	public static float RoomMaxGap = 1.2f;
-	public static float RoomMinInput = 0.6f;
 	public static float RoomRecenterSpeed = 2f;
-	public static float RoomCatchupSpeed = 3f;
+	public static float RoomCatchupSpeed = 4f;
 
 	public static bool ForceHeadHeight = true;
 	public static float HeadFreeRadius = 0.1f;
