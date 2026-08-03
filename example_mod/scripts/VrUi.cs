@@ -460,12 +460,28 @@ void fragment() {
 
 		if (usingHands)
 		{
-			Basis surface = _surface.GlobalBasis.Orthonormalized();
-			if (surface.Z.Dot(direction) > 0f)
+			if (VrSettings.ShouldShowLine(VrSettings.MenuLine, onTarget: true))
 			{
-				surface = surface.Rotated(surface.Y, Mathf.Pi);
+				_hands.SetLine(right: true, hit);
 			}
-			_hands.ShowHit(hit, surface, distance);
+			else
+			{
+				_hands.HideLine(right: true);
+			}
+
+			if (VrSettings.MenuReticle)
+			{
+				Basis surface = _surface.GlobalBasis.Orthonormalized();
+				if (surface.Z.Dot(direction) > 0f)
+				{
+					surface = surface.Rotated(surface.Y, Mathf.Pi);
+				}
+				_hands.ShowReticle(hit, surface, distance);
+			}
+			else
+			{
+				_hands.HideReticle();
+			}
 		}
 
 		Vector2 pointer = new Vector2(u * _size.X, v * _size.Y);
@@ -494,9 +510,21 @@ void fragment() {
 
 	private void MissedPanel()
 	{
-		if (GodotObject.IsInstanceValid(_hands))
+		if (!GodotObject.IsInstanceValid(_hands))
 		{
-			_hands.ShowNoHit();
+			return;
+		}
+
+		_hands.HideReticle();
+
+		if (VrSettings.MenuLine == VrSettings.LinePolicy.Always
+			&& _hands.TryGetRay(out Vector3 origin, out Vector3 direction))
+		{
+			_hands.SetLine(right: true, origin + direction * MenuDistance);
+		}
+		else
+		{
+			_hands.HideLine(right: true);
 		}
 	}
 

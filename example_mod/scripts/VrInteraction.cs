@@ -99,12 +99,7 @@ public partial class VrInteraction : Node3D
 
 	public override void _Process(double delta)
 	{
-		if (!GodotObject.IsInstanceValid(_hands))
-		{
-			return;
-		}
-
-		if (VrUi.IsMenuMode())
+		if (!GodotObject.IsInstanceValid(_hands) || VrUi.IsMenuMode())
 		{
 			return;
 		}
@@ -116,25 +111,34 @@ public partial class VrInteraction : Node3D
 		}
 
 		Node3D target = GetTarget();
-		if (target == null)
+		bool onTarget = target != null;
+
+		if (!VrSettings.ShouldShowLine(VrSettings.InteractionLine, onTarget))
 		{
-			_hands.ShowNoHit(_reach);
+			_hands.HideLine(right: true);
+		}
+		else
+		{
+			_hands.SetLine(right: true, onTarget ? target.GlobalPosition : origin + direction * _reach);
+		}
+
+		if (!onTarget || !VrSettings.InteractionReticle)
+		{
+			_hands.HideReticle();
 			return;
 		}
 
-		Vector3 position = target.GlobalPosition;
-		Vector3 normal = origin - position;
-		if (normal.LengthSquared() < 0.0001f)
-		{
-			_hands.ShowNoHit(_reach);
-			return;
-		}
-
+		Vector3 normal = origin - target.GlobalPosition;
 		float distance = normal.Length();
-		normal /= distance;
+		if (distance < 0.01f)
+		{
+			_hands.HideReticle();
+			return;
+		}
 
+		normal /= distance;
 		Vector3 up = Mathf.Abs(normal.Dot(Vector3.Up)) > 0.99f ? direction : Vector3.Up;
-		_hands.ShowHit(position, Basis.LookingAt(-normal, up), distance);
+		_hands.ShowReticle(target.GlobalPosition, Basis.LookingAt(-normal, up), distance);
 	}
 
 	private Node3D GetTarget()

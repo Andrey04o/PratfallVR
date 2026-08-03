@@ -23,6 +23,10 @@ public partial class VrInput : Node
 
 	public Vector2 MoveAxis { get; private set; }
 
+	public Vector2 RoomAxis { get; set; }
+
+	public bool SuppressLeftTrigger { get; set; }
+
 	public void Setup(VrHands hands)
 	{
 		_hands = hands;
@@ -54,11 +58,13 @@ public partial class VrInput : Node
 		TurnAxis = rightStick.X;
 		MoveAxis = leftStick;
 
-		SendAxis(JoyAxis.LeftX, leftStick.X);
-		SendAxis(JoyAxis.LeftY, -leftStick.Y);
+		Vector2 move = RoomAxis.LengthSquared() > leftStick.LengthSquared() ? RoomAxis : leftStick;
+
+		SendAxis(JoyAxis.LeftX, move.X);
+		SendAxis(JoyAxis.LeftY, -move.Y);
 		SendAxis(JoyAxis.RightX, rightStick.X);
 		SendAxis(JoyAxis.RightY, -rightStick.Y);
-		SendAxis(JoyAxis.TriggerLeft, ReadFloat(left, TriggerValue));
+		SendAxis(JoyAxis.TriggerLeft, SuppressLeftTrigger ? 0f : ReadFloat(left, TriggerValue));
 		SendAxis(JoyAxis.TriggerRight, ReadFloat(right, TriggerValue));
 
 		SendButton(JoyButton.A, IsPressed(right, AxButton));

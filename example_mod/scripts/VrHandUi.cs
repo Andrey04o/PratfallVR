@@ -13,6 +13,7 @@ public partial class VrHandUi : Node3D
 	private const float PixelsPerMetre = 4200f;
 
 	private Vector2I _size;
+	private Vector2 _quadSize;
 	private Vector3 _offset;
 	private Vector3 _euler;
 	private SubViewport _viewport;
@@ -60,10 +61,12 @@ public partial class VrHandUi : Node3D
 		};
 		_viewport.AddChild(_root);
 
+		_quadSize = new Vector2(_size.X / PixelsPerMetre, _size.Y / PixelsPerMetre);
+
 		_panel = new MeshInstance3D
 		{
 			Name = "HandUiPanel",
-			Mesh = new QuadMesh { Size = new Vector2(_size.X / PixelsPerMetre, _size.Y / PixelsPerMetre) },
+			Mesh = new QuadMesh { Size = _quadSize },
 			Transform = new Transform3D(
 				Basis.FromEuler(new Vector3(Mathf.DegToRad(_euler.X), Mathf.DegToRad(_euler.Y), Mathf.DegToRad(_euler.Z)), EulerOrder.Yxz),
 				_offset),
@@ -159,6 +162,45 @@ public partial class VrHandUi : Node3D
 
 		Vector3 toCamera = _camera.GlobalPosition - _panel.GlobalPosition;
 		_panel.Visible = _panel.GlobalBasis.Z.Dot(toCamera) > 0f;
+	}
+
+	public bool IsShown => GodotObject.IsInstanceValid(_panel) && _panel.Visible;
+
+	public bool TryProject(Vector3 origin, Vector3 direction, out Vector2 pixel, out Vector3 hit)
+	{
+		pixel = Vector2.Zero;
+		hit = Vector3.Zero;
+
+		if (!IsShown)
+		{
+			return false;
+		}
+
+		Vector3 normal = _panel.GlobalBasis.Z;
+		float denominator = normal.Dot(direction);
+		if (Mathf.Abs(denominator) < 0.0001f)
+		{
+			return false;
+		}
+
+		float distance = normal.Dot(_panel.GlobalPosition - origin) / denominator;
+		if (distance <= 0f)
+		{
+			return false;
+		}
+
+		hit = origin + direction * distance;
+		Vector3 local = _panel.ToLocal(hit);
+
+		float u = local.X / _quadSize.X + 0.5f;
+		float v = 0.5f - local.Y / _quadSize.Y;
+		if (u < 0f || u > 1f || v < 0f || v > 1f)
+		{
+			return false;
+		}
+
+		pixel = new Vector2(u * _size.X, v * _size.Y);
+		return true;
 	}
 
 	private bool IsHudHidden()
