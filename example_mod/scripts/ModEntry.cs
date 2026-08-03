@@ -1,0 +1,78 @@
+using System;
+using Godot;
+
+public static class ModEntry
+{
+	private static VrRig _rig;
+	private static VrUiInspector _inspector;
+
+	public static void ModInit()
+	{
+		try
+		{
+			GD.Print($"[PratfallVR] loading against game version {Game.Version.GetVersion()}");
+			VrSmokeTest.Run();
+			AttachInspector(VrSmokeTest.Active ? "vr" : "flat");
+
+			if (!VrSmokeTest.Active)
+			{
+				GD.Print("[PratfallVR] no XR session, staying out of the way (flat mode)");
+				return;
+			}
+
+			AttachRig();
+		}
+		catch (Exception e)
+		{
+			GD.PrintErr($"[PratfallVR] ModInit failed: {e}");
+		}
+	}
+
+	public static void ModDestroy()
+	{
+		try
+		{
+			if (GodotObject.IsInstanceValid(_rig))
+			{
+				_rig.QueueFree();
+			}
+			_rig = null;
+
+			if (GodotObject.IsInstanceValid(_inspector))
+			{
+				_inspector.QueueFree();
+			}
+			_inspector = null;
+			VrSmokeTest.Shutdown();
+			GD.Print("[PratfallVR] unloaded");
+		}
+		catch (Exception e)
+		{
+			GD.PrintErr($"[PratfallVR] ModDestroy failed: {e}");
+		}
+	}
+
+	private static void AttachInspector(string mode)
+	{
+		if (!GodotObject.IsInstanceValid(Game.RootNode))
+		{
+			return;
+		}
+
+		_inspector = new VrUiInspector { Name = "VrUiInspector" };
+		_inspector.Setup(mode);
+		Game.RootNode.AddChild(_inspector);
+	}
+
+	private static void AttachRig()
+	{
+		if (!GodotObject.IsInstanceValid(Game.RootNode))
+		{
+			GD.PrintErr("[PratfallVR] no root node, rig not attached");
+			return;
+		}
+
+		_rig = new VrRig { Name = "VrRig" };
+		Game.RootNode.AddChild(_rig);
+	}
+}
