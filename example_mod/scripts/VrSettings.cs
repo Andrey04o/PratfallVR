@@ -19,7 +19,9 @@ public static class VrSettings
 
 	public static LinePolicy SlotLine = LinePolicy.OnTarget;
 
-	public static float WorldScale = 1f;
+	public const float WorldScaleDefault = 0.92f;
+
+	public static float WorldScale = WorldScaleDefault;
 	public static float WorldScaleStep = 0.02f;
 	public static float WorldScaleMin = 0.4f;
 	public static float WorldScaleMax = 2f;

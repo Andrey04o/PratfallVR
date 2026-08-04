@@ -44,6 +44,7 @@ public partial class VrRig : Node3D
 		TopLevel = true;
 
 		VrSettings.LoadHands();
+		SetWorldScale(VrSettings.WorldScale);
 
 		_origin = new XROrigin3D { Name = "VrOrigin" };
 		_camera = new XRCamera3D { Name = "VrCamera" };
@@ -507,7 +508,7 @@ public partial class VrRig : Node3D
 		}
 		if (reset && !_scaleResetHeld)
 		{
-			SetWorldScale(1f);
+			SetWorldScale(VrSettings.WorldScaleDefault);
 		}
 
 		_scaleDownHeld = down;
