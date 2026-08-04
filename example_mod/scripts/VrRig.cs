@@ -5,7 +5,6 @@ public partial class VrRig : Node3D
 	private const float PitchLimit = 1.5607964f;
 	private const float TurnSpeed = 2f;
 	private const float DefaultStandingHeight = 1.6f;
-	private const float StickDeadzone = 0.15f;
 
 	private XROrigin3D _origin;
 	private XRCamera3D _camera;
@@ -16,6 +15,7 @@ public partial class VrRig : Node3D
 	private VrHandUi _leftUi;
 	private VrHandUi _rightUi;
 	private VrSlotPointer _slots;
+	private VrHandIk _handIk;
 	private Camera3D _gameCamera;
 	private Player _player;
 	private FirstPersonMovementComponent _movement;
@@ -31,12 +31,19 @@ public partial class VrRig : Node3D
 	private bool _scaleUpHeld;
 	private bool _scaleDownHeld;
 	private bool _scaleResetHeld;
+	private bool _handToggleHeld;
+	private bool _handPrintHeld;
+	private bool _calibrateLeftHeld;
+	private bool _calibrateRightHeld;
+	private bool _mirrorHeld;
 
 	public override void _Ready()
 	{
 		ProcessPriority = 1000;
 		ProcessPhysicsPriority = 1000;
 		TopLevel = true;
+
+		VrSettings.LoadHands();
 
 		_origin = new XROrigin3D { Name = "VrOrigin" };
 		_camera = new XRCamera3D { Name = "VrCamera" };
@@ -180,24 +187,22 @@ public partial class VrRig : Node3D
 
 	private void ApplyRoomScale(Vector2 head, double delta)
 	{
+		if (!VrSettings.RoomScale || InputManager.IsCursorVisible)
+		{
+			return;
+		}
+
 		Vector2 gap = _originOffset + head;
 		float length = gap.Length();
 
-		bool steering = GodotObject.IsInstanceValid(_input) && _input.MoveAxis.Length() > StickDeadzone;
-		if (steering || InputManager.IsCursorVisible || !VrSettings.RoomScale)
+		if (length < 0.0001f)
 		{
-			_originOffset = _originOffset.MoveToward(_originOffset - gap, VrSettings.RoomRecenterSpeed * (float)delta);
 			return;
 		}
 
 		if (length > VrSettings.RoomMaxGap)
 		{
 			_originOffset -= gap;
-			return;
-		}
-
-		if (length < VrSettings.RoomMinGap || !_movement.IsGrounded)
-		{
 			return;
 		}
 
@@ -262,6 +267,7 @@ public partial class VrRig : Node3D
 	{
 		ShadowGameCamera();
 		HandleScaleKeys();
+		HandleHandKeys();
 		Calibrate();
 
 		if (!IsBound())
@@ -365,7 +371,30 @@ public partial class VrRig : Node3D
 			_interaction.Bind(_player, _movement.Camera);
 		}
 
+		AttachHandIk();
+
 		GD.Print("[PratfallVR] rig attached to player body");
+	}
+
+	private void AttachHandIk()
+	{
+		if (GodotObject.IsInstanceValid(_handIk))
+		{
+			_handIk.QueueFree();
+			_handIk = null;
+		}
+
+		Skeleton3D skeleton = VrHandIk.FindSkeleton(_player);
+		if (skeleton == null)
+		{
+			GD.PrintErr("[PratfallVR] no skeleton on the player, hands not wired");
+			return;
+		}
+
+		_handIk = new VrHandIk { Name = "VrHandIk" };
+		_handIk.Setup(_hands);
+		skeleton.AddChild(_handIk);
+		_handIk.Resolve(_player, skeleton);
 	}
 
 	private void Detach()
@@ -374,6 +403,12 @@ public partial class VrRig : Node3D
 		{
 			return;
 		}
+
+		if (GodotObject.IsInstanceValid(_handIk))
+		{
+			_handIk.QueueFree();
+		}
+		_handIk = null;
 
 		_attached = false;
 		_originOffset = Vector2.Zero;
@@ -415,6 +450,45 @@ public partial class VrRig : Node3D
 		_origin.GlobalTransform = new Transform3D(
 			Basis.FromEuler(new Vector3(0f, yaw, 0f), EulerOrder.Yxz),
 			_gameCamera.GlobalPosition - Vector3.Up * _standingHeight);
+	}
+
+	private void HandleHandKeys()
+	{
+		bool toggle = Input.IsPhysicalKeyPressed(Key.Kp0);
+		if (toggle && !_handToggleHeld)
+		{
+			VrSettings.HandIk = !VrSettings.HandIk;
+			GD.Print($"[PratfallVR] hand ik {(VrSettings.HandIk ? "on" : "off")}");
+		}
+		_handToggleHeld = toggle;
+
+		bool left = Input.IsPhysicalKeyPressed(Key.Kp1);
+		if (left && !_calibrateLeftHeld && GodotObject.IsInstanceValid(_handIk))
+		{
+			_handIk.Calibrate(right: false);
+		}
+		_calibrateLeftHeld = left;
+
+		bool right = Input.IsPhysicalKeyPressed(Key.Kp3);
+		if (right && !_calibrateRightHeld && GodotObject.IsInstanceValid(_handIk))
+		{
+			_handIk.Calibrate(right: true);
+		}
+		_calibrateRightHeld = right;
+
+		bool mirror = Input.IsPhysicalKeyPressed(Key.Kp2);
+		if (mirror && !_mirrorHeld)
+		{
+			VrHandIk.MirrorToRight();
+		}
+		_mirrorHeld = mirror;
+
+		bool save = Input.IsPhysicalKeyPressed(Key.Kp5);
+		if (save && !_handPrintHeld)
+		{
+			VrSettings.SaveHands();
+		}
+		_handPrintHeld = save;
 	}
 
 	private void HandleScaleKeys()
@@ -478,8 +552,19 @@ public partial class VrRig : Node3D
 
 		if (Mathf.Abs(turn) > 0.001f)
 		{
+			float previous = _turnYaw;
 			_turnYaw = Mathf.Wrap(_turnYaw - turn * TurnSpeed * (float)delta, -Mathf.Pi, Mathf.Pi);
+			PivotAroundHead(previous, _turnYaw);
 		}
+	}
+
+	private void PivotAroundHead(float from, float to)
+	{
+		Vector3 head = _camera.Position;
+		Vector3 before = Basis.FromEuler(new Vector3(0f, from, 0f), EulerOrder.Yxz) * head;
+		Vector3 after = Basis.FromEuler(new Vector3(0f, to, 0f), EulerOrder.Yxz) * head;
+
+		_originOffset -= new Vector2(after.X - before.X, after.Z - before.Z);
 	}
 
 	private static void LogTrackers()

@@ -21,8 +21,6 @@ public partial class VrInput : Node
 
 	public float TurnAxis { get; private set; }
 
-	public Vector2 MoveAxis { get; private set; }
-
 	public bool SuppressLeftTrigger { get; set; }
 
 	public void Setup(VrHands hands)
@@ -54,7 +52,6 @@ public partial class VrInput : Node
 		Vector2 rightStick = ReadStick(right);
 
 		TurnAxis = rightStick.X;
-		MoveAxis = leftStick;
 
 		SendAxis(JoyAxis.LeftX, leftStick.X);
 		SendAxis(JoyAxis.LeftY, -leftStick.Y);
