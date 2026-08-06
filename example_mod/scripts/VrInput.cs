@@ -91,11 +91,15 @@ public partial class VrInput : Node
 		GripLeft = ReadGrip(left);
 		GripRight = ReadGrip(right);
 
+		bool menu = VrUi.IsMenuMode();
+
 		SendButton(JoyButton.A, IsPressed(right, AxButton));
-		FlareButton = IsPressed(left, AxButton);
-		SendButton(JoyButton.DpadDown, IsPressed(right, ByButton));
-		SendButton(JoyButton.X, InteractPressed && !VrUi.IsMenuMode());
-		SendButton(JoyButton.Y, false);
+		SendButton(JoyButton.B, menu && IsPressed(right, ByButton));
+		SendButton(JoyButton.Y, menu && IsPressed(left, ByButton));
+
+		FlareButton = !menu && IsPressed(left, AxButton);
+		SendButton(JoyButton.DpadDown, !menu && IsPressed(right, ByButton));
+		SendButton(JoyButton.X, InteractPressed && !menu);
 		SendButton(JoyButton.LeftShoulder, VrSettings.DoubleHand ? IsPressed(left, ByButton) : GripLeft);
 		SendButton(JoyButton.RightShoulder, false);
 		SendButton(JoyButton.LeftStick, IsPressed(left, PrimaryClick));

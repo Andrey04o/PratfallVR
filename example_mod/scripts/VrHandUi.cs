@@ -179,8 +179,55 @@ public partial class VrHandUi : Node3D
 			return;
 		}
 
+		if (Billboard)
+		{
+			PlaceBillboard();
+			return;
+		}
+
 		Vector3 toCamera = _camera.GlobalPosition - _panel.GlobalPosition;
 		_panel.Visible = _panel.GlobalBasis.Z.Dot(toCamera) > 0f;
+	}
+
+	public bool Billboard { get; set; }
+
+	private void PlaceBillboard()
+	{
+		if (GetParent() is not Node3D hand)
+		{
+			return;
+		}
+
+		Vector3 position = hand.GlobalPosition
+			+ Vector3.Up * VrSettings.PromptUp
+			+ -hand.GlobalBasis.Z * VrSettings.PromptForward;
+
+		Vector3 direction = position - _camera.GlobalPosition;
+		if (direction.LengthSquared() < 0.0001f)
+		{
+			direction = -_camera.GlobalBasis.Z;
+		}
+
+		_panel.GlobalPosition = position;
+		_panel.GlobalBasis = Basis.LookingAt(direction.Normalized(), Vector3.Up);
+		_panel.Visible = true;
+	}
+
+	public void DumpContents()
+	{
+		foreach (Entry entry in _entries)
+		{
+			Control node = entry.Node;
+			if (!GodotObject.IsInstanceValid(node))
+			{
+				GD.Print($"[PratfallVR] {Name}: entry '{entry.Name}' not adopted");
+				continue;
+			}
+
+			GD.Print($"[PratfallVR] {Name}: '{node.Name}' pos={node.Position} size={node.Size} "
+				+ $"visible={node.Visible} inTree={node.IsVisibleInTree()} children={node.GetChildCount()} "
+				+ $"panel={_size}");
+		}
 	}
 
 	public bool IsShown => GodotObject.IsInstanceValid(_panel) && _panel.Visible;

@@ -152,6 +152,7 @@ public partial class VrRig : Node3D
 
 		_promptUi = new VrHandUi { Name = "VrPromptUi" };
 		_promptUi.Setup(_camera, new Vector2I(900, 460), VrSettings.PromptOffset, VrSettings.PromptEuler);
+		_promptUi.Billboard = true;
 		_promptUi.Add(_ => ButtonPrompBarController.Instance?.BoxContainer, new Vector2(120f, 320f));
 		_promptUi.Add(hud => hud.InteractionPanel, new Vector2(120f, 20f));
 		_promptUi.Add(hud => hud.InteractionButtonPrompt, new Vector2(120f, 120f));
@@ -529,6 +530,11 @@ public partial class VrRig : Node3D
 			_player.OnPlayerColorChanged += OnPlayerColorChanged;
 		}
 
+		if (VrSettings.HideCrosshair && GodotObject.IsInstanceValid(PlayerHudController.Instance?.Crosshair))
+		{
+			PlayerHudController.Instance.Crosshair.Visible = false;
+		}
+
 		AttachHandIk();
 
 		GD.Print("[PratfallVR] rig attached to player body");
@@ -883,6 +889,9 @@ public partial class VrRig : Node3D
 		if (dump && !_dumpHeld)
 		{
 			DumpBindings();
+			_promptUi?.DumpContents();
+			_rightUi?.DumpContents();
+			_leftUi?.DumpContents();
 		}
 		_dumpHeld = dump;
 

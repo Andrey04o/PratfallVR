@@ -63,10 +63,13 @@ public static class VrSettings
 	public static float HonkDuration = 0.4f;
 	public static float HonkIconScale = 2f;
 	public static bool HideControllers = true;
+	public static bool HideCrosshair = true;
 	public static bool LineUsesSkinColor = true;
 	public static float LineAlpha = 0.75f;
 	public static Vector3 PromptOffset = new Vector3(-0.0728834f, 0.11687023f, 0.04749602f);
 	public static Vector3 PromptEuler = new Vector3(-55f, 0f, 0f);
+	public static float PromptUp = 0.07f;
+	public static float PromptForward = 0.05f;
 	public static Vector3 LeftPanelOffset = new Vector3(-0.044f, 0f, 0.03f);
 	public static Vector3 LeftPanelEuler = FromColumns(
 		0.1048464f, -0.3151797f, -0.94322276f,
