@@ -10,6 +10,8 @@ public partial class VrSlotPointer : Node3D
 	private VrInput _input;
 	private InventorySlot _hovered;
 
+	public bool IsPointing { get; private set; }
+
 	public void Setup(VrHands hands, VrHandUi panel, VrInput input)
 	{
 		_hands = hands;
@@ -19,7 +21,7 @@ public partial class VrSlotPointer : Node3D
 
 	public override void _Ready()
 	{
-		ProcessPriority = 997;
+		ProcessPriority = 996;
 	}
 
 	public override void _ExitTree()
@@ -65,6 +67,7 @@ public partial class VrSlotPointer : Node3D
 	private void Clear()
 	{
 		SetHovered(null);
+		IsPointing = false;
 		_hands.HideLine(right: false);
 
 		if (GodotObject.IsInstanceValid(_input))
@@ -75,6 +78,8 @@ public partial class VrSlotPointer : Node3D
 
 	private void ShowLine(bool visible, Vector3 target)
 	{
+		IsPointing = visible;
+
 		if (visible)
 		{
 			_hands.SetLine(right: false, target);

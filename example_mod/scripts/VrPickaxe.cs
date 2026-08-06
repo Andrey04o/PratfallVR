@@ -1,0 +1,314 @@
+using Godot;
+
+public partial class VrPickaxe : Node3D
+{
+	private const uint PickaxeMask = 8197u;
+
+	private VrHands _hands;
+	private VrInput _input;
+	private VrTriggers _triggers;
+
+	private Player _player;
+	private PlayerHandSlotComponent _slots;
+	private PlayerPickaxeComponent _pickaxe;
+
+	private Node3D _mesh;
+	private Node _meshParent;
+	private Transform3D _meshTransform;
+	private Node3D _cameraForward;
+	private Node3D _aim;
+
+	private bool _leftHeld;
+	private bool _rightHeld;
+	private bool _vanillaAiming;
+
+	public bool HeldInLeft { get; private set; }
+
+	public bool HeldInRight { get; private set; }
+
+	public bool IsHeld => HeldInLeft || HeldInRight;
+
+	public void Setup(VrHands hands, VrInput input, VrTriggers triggers)
+	{
+		_hands = hands;
+		_input = input;
+		_triggers = triggers;
+	}
+
+	public override void _Ready()
+	{
+		ProcessPriority = 1005;
+	}
+
+	public void Bind(Player player)
+	{
+		_player = player;
+		_slots = player.PlayerHandSlotComponent;
+		_pickaxe = player.PlayerPickaxeComponent;
+		_cameraForward = player.CameraForward;
+
+		if (_slots != null && _slots.Slots != null && _slots.PickaxeSlot < _slots.Slots.Length)
+		{
+			_mesh = _slots.Slots[_slots.PickaxeSlot];
+			if (GodotObject.IsInstanceValid(_mesh))
+			{
+				_meshParent = _mesh.GetParent();
+				_meshTransform = _mesh.Transform;
+			}
+		}
+
+		if (VrSettings.DoubleHand)
+		{
+			Idle();
+		}
+
+		GD.Print($"[PratfallVR] pickaxe bound, mesh {(GodotObject.IsInstanceValid(_mesh) ? _mesh.Name : "?")}");
+	}
+
+	public void Unbind()
+	{
+		if (IsHeld)
+		{
+			Release();
+		}
+
+		if (GodotObject.IsInstanceValid(_pickaxe))
+		{
+			_pickaxe.ProcessMode = ProcessModeEnum.Inherit;
+		}
+
+		_player = null;
+		_slots = null;
+		_pickaxe = null;
+		_mesh = null;
+	}
+
+	public override void _Process(double delta)
+	{
+		if (!GodotObject.IsInstanceValid(_player) || _input == null || _triggers == null || VrUi.IsMenuMode())
+		{
+			return;
+		}
+
+		bool left = _input.GripLeft;
+		bool right = _input.GripRight;
+
+		if (VrSettings.DoubleHand)
+		{
+			if (!IsHeld)
+			{
+				if (left && !_leftHeld && _triggers.LeftTrigger == VrTriggers.PickaxeIndex)
+				{
+					Grab(right: false);
+				}
+				else if (right && !_rightHeld && _triggers.RightTrigger == VrTriggers.PickaxeIndex)
+				{
+					Grab(right: true);
+				}
+			}
+			else if ((HeldInLeft && !left) || (HeldInRight && !right))
+			{
+				Release();
+			}
+		}
+		else
+		{
+			if (IsHeld)
+			{
+				Release();
+			}
+			TrackVanilla();
+		}
+
+		_leftHeld = left;
+		_rightHeld = right;
+
+		DrawAimLine();
+	}
+
+	private void TrackVanilla()
+	{
+		bool showing = _slots != null && GodotObject.IsInstanceValid(_mesh) && _mesh.Visible;
+
+		if (showing == _vanillaAiming)
+		{
+			return;
+		}
+
+		_vanillaAiming = showing;
+
+		if (showing)
+		{
+			Node3D mount = HandSocket(right: false) ?? _hands.Left;
+			_aim = new Node3D
+			{
+				Name = "PickaxeAim",
+				Position = new Vector3(0f, 0f, -0.05f),
+				Rotation = new Vector3(0f, Mathf.Pi, 0f)
+			};
+			mount.AddChild(_aim);
+
+			_player.CameraForward = _aim;
+			if (GodotObject.IsInstanceValid(_pickaxe))
+			{
+				_pickaxe.Range = VrSettings.PickaxeRange;
+			}
+		}
+		else
+		{
+			if (GodotObject.IsInstanceValid(_aim))
+			{
+				_aim.QueueFree();
+			}
+			_aim = null;
+
+			if (GodotObject.IsInstanceValid(_cameraForward))
+			{
+				_player.CameraForward = _cameraForward;
+			}
+			_hands.HideLine(right: false);
+		}
+	}
+
+	private void DrawAimLine()
+	{
+		if (!GodotObject.IsInstanceValid(_aim))
+		{
+			return;
+		}
+
+		bool right = HeldInRight;
+		Vector3 origin = _aim.GlobalPosition;
+		Vector3 forward = _aim.GlobalBasis.Z;
+		float range = VrSettings.PickaxeRange;
+
+		PhysicsRayQueryParameters3D query = new PhysicsRayQueryParameters3D
+		{
+			From = origin,
+			To = origin + forward * range,
+			CollisionMask = PickaxeMask
+		};
+
+		Godot.Collections.Dictionary hit = _aim.GetWorld3D().DirectSpaceState.IntersectRay(query);
+		Vector3 end = hit.Count > 0 ? (Vector3)hit["position"] : query.To;
+
+		_hands.SetLine(right, end);
+	}
+
+	private void Grab(bool right)
+	{
+		if (!GodotObject.IsInstanceValid(_mesh) || _slots == null)
+		{
+			return;
+		}
+
+		XRController3D controller = right ? _hands.Right : _hands.Left;
+		if (!GodotObject.IsInstanceValid(controller))
+		{
+			return;
+		}
+
+		_aim = new Node3D
+		{
+			Name = "PickaxeAim",
+			Position = new Vector3(0f, 0f, -0.05f),
+			Rotation = new Vector3(0f, Mathf.Pi, 0f)
+		};
+		controller.AddChild(_aim);
+
+		Node3D mount = HandSocket(right);
+		if (mount != null && mount != _mesh.GetParent())
+		{
+			_mesh.Reparent(mount, keepGlobalTransform: false);
+			_mesh.Transform = Transform3D.Identity;
+		}
+
+		_player.CameraForward = _aim;
+		_slots.SetCurrentSlot(_slots.PickaxeSlot);
+
+		if (GodotObject.IsInstanceValid(_pickaxe))
+		{
+			_pickaxe.ProcessMode = ProcessModeEnum.Inherit;
+		}
+
+		HeldInLeft = !right;
+		HeldInRight = right;
+		_input.PickaxeInLeftHand = !right;
+		_input.PickaxeHeld = true;
+
+		if (GodotObject.IsInstanceValid(_pickaxe))
+		{
+			_pickaxe.Range = VrSettings.PickaxeRange;
+		}
+
+		if (!right)
+		{
+			_player.PlayerAnimationComponent?.SetHoldingPickaxeOrHorn(true);
+		}
+
+		GD.Print($"[PratfallVR] pickaxe grabbed in {(right ? "right" : "left")} hand");
+	}
+
+	private Node3D HandSocket(bool right)
+	{
+		InteractableHolderComponent holder = _player?.InteractableHolderComponent;
+		if (holder == null)
+		{
+			return null;
+		}
+
+		Node3D hand = holder.GetHoldTransformForSlotType(
+			right ? InteractableSlotType.RightHand : InteractableSlotType.LeftHand);
+
+		return GodotObject.IsInstanceValid(hand) && hand != holder.HoldTransform ? hand : null;
+	}
+
+	private void Release()
+	{
+		HeldInLeft = false;
+		HeldInRight = false;
+
+		if (_input != null)
+		{
+			_input.PickaxeInLeftHand = false;
+			_input.PickaxeHeld = false;
+		}
+
+		if (GodotObject.IsInstanceValid(_player))
+		{
+			_player.PlayerAnimationComponent?.SetHoldingPickaxeOrHorn(false);
+		}
+
+		if (GodotObject.IsInstanceValid(_mesh) && GodotObject.IsInstanceValid(_meshParent))
+		{
+			_mesh.Reparent(_meshParent, keepGlobalTransform: false);
+			_mesh.Transform = _meshTransform;
+		}
+
+		if (GodotObject.IsInstanceValid(_aim))
+		{
+			_aim.QueueFree();
+		}
+		_aim = null;
+
+		if (GodotObject.IsInstanceValid(_player) && GodotObject.IsInstanceValid(_cameraForward))
+		{
+			_player.CameraForward = _cameraForward;
+		}
+
+		Idle();
+	}
+
+	private void Idle()
+	{
+		if (_slots != null)
+		{
+			_slots.SetCurrentSlot(_slots.EmptySlot);
+		}
+
+		if (GodotObject.IsInstanceValid(_pickaxe))
+		{
+			_pickaxe.ProcessMode = ProcessModeEnum.Disabled;
+		}
+	}
+}

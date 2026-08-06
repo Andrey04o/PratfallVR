@@ -6,6 +6,7 @@ public partial class VrHandUi : Node3D
 	private class Entry
 	{
 		public string Name;
+		public System.Func<PlayerHudController, Control> Resolve;
 		public Vector2 Position;
 		public Control Node;
 	}
@@ -36,6 +37,20 @@ public partial class VrHandUi : Node3D
 	public void Add(string name, Vector2 position)
 	{
 		_entries.Add(new Entry { Name = name, Position = position });
+	}
+
+	public void Add(System.Func<PlayerHudController, Control> resolve, Vector2 position)
+	{
+		_entries.Add(new Entry { Resolve = resolve, Position = position });
+	}
+
+	private Control Find(PlayerHudController hud, Entry entry)
+	{
+		if (entry.Resolve != null)
+		{
+			return entry.Resolve(hud);
+		}
+		return hud.RootControl.FindChild(entry.Name, recursive: true, owned: false) as Control;
 	}
 
 	public override void _Ready()
@@ -107,7 +122,7 @@ public partial class VrHandUi : Node3D
 
 		foreach (Entry entry in _entries)
 		{
-			if (hud.RootControl.FindChild(entry.Name, recursive: true, owned: false) is not Control)
+			if (!GodotObject.IsInstanceValid(Find(hud, entry)))
 			{
 				return;
 			}
@@ -117,7 +132,7 @@ public partial class VrHandUi : Node3D
 
 		foreach (Entry entry in _entries)
 		{
-			Control node = _hudRoot.FindChild(entry.Name, recursive: true, owned: false) as Control;
+			Control node = Find(hud, entry);
 			Vector2 size = node.Size;
 
 			node.Reparent(_root, keepGlobalTransform: false);
@@ -165,6 +180,8 @@ public partial class VrHandUi : Node3D
 	}
 
 	public bool IsShown => GodotObject.IsInstanceValid(_panel) && _panel.Visible;
+
+	public Control Surface => _root;
 
 	public bool TryProject(Vector3 origin, Vector3 direction, out Vector2 pixel, out Vector3 hit)
 	{

@@ -12,6 +12,13 @@ public partial class VrRig : Node3D
 	private VrHands _hands;
 	private VrInput _input;
 	private VrInteraction _interaction;
+	private VrGrab _grab;
+	private VrTriggers _triggers;
+	private VrPickaxe _pickaxe;
+	private VrBelt _belt;
+	private VrFlare _flare;
+	private VrPanelButtons _panelButtons;
+	private VrHandUi _promptUi;
 	private VrHandUi _leftUi;
 	private VrHandUi _rightUi;
 	private VrSlotPointer _slots;
@@ -33,6 +40,17 @@ public partial class VrRig : Node3D
 	private bool _scaleResetHeld;
 	private bool _handToggleHeld;
 	private bool _handPrintHeld;
+	private bool _grabToggleHeld;
+	private bool _triggerToggleHeld;
+	private bool _autoGrabHeld;
+	private bool _throwDownHeld;
+	private bool _throwUpHeld;
+	private bool _dumpHeld;
+	private bool _rangeDownHeld;
+	private bool _rangeUpHeld;
+	private bool _modeHeld;
+	private bool _rollHeld;
+	private int _rollLog;
 	private bool _calibrateLeftHeld;
 	private bool _calibrateRightHeld;
 	private bool _mirrorHeld;
@@ -69,6 +87,28 @@ public partial class VrRig : Node3D
 		_interaction.Setup(_hands);
 		AddChild(_interaction);
 
+		_grab = new VrGrab { Name = "VrGrab" };
+		_grab.Setup(_hands, _input, this);
+		AddChild(_grab);
+
+		_triggers = new VrTriggers { Name = "VrTriggers" };
+		_triggers.Setup(_hands, _input, _origin);
+		AddChild(_triggers);
+		_grab.SetTriggers(_triggers);
+		_grab.SetInteractionView(_interaction);
+
+		_pickaxe = new VrPickaxe { Name = "VrPickaxe" };
+		_pickaxe.Setup(_hands, _input, _triggers);
+		AddChild(_pickaxe);
+
+		_belt = new VrBelt { Name = "VrBelt" };
+		_belt.Setup(_hands, _input, _triggers, _grab);
+		AddChild(_belt);
+
+		_flare = new VrFlare { Name = "VrFlare" };
+		_flare.Setup(_hands, _input, _triggers, _grab);
+		AddChild(_flare);
+
 		CreateHandUi();
 
 		PlayerManager.OnPlayerJoined += OnPlayerJoined;
@@ -90,14 +130,28 @@ public partial class VrRig : Node3D
 		_hands.Left.AddChild(_leftUi);
 
 		_rightUi = new VrHandUi { Name = "VrRightUi" };
-		_rightUi.Setup(_camera, new Vector2I(790, 470), new Vector3(0f, 0.03f, -0.01f), new Vector3(-55f, 0f, 0f));
+		_rightUi.Setup(_camera, new Vector2I(790, 620), new Vector3(0f, 0.03f, -0.01f), new Vector3(-55f, 0f, 0f));
 		_rightUi.Add("GoldCoinsBox", new Vector2(195f, 0f));
 		_rightUi.Add("InventorySlots", new Vector2(13f, 140f));
+		_rightUi.Add(hud => hud.PrimaryActionProgressBar, new Vector2(300f, 330f));
+		_rightUi.Add(_ => ButtonPrompBarController.Instance?.BoxContainer, new Vector2(20f, 380f));
 		_hands.Right.AddChild(_rightUi);
+
+		_promptUi = new VrHandUi { Name = "VrPromptUi" };
+		_promptUi.Setup(_camera, new Vector2I(900, 340), VrSettings.PromptOffset, VrSettings.PromptEuler);
+		_promptUi.Add(hud => hud.InteractionPanel, new Vector2(120f, 20f));
+		_promptUi.Add(hud => hud.InteractionButtonPrompt, new Vector2(120f, 120f));
+		_promptUi.Add(hud => hud.InteractionDetailPanel, new Vector2(120f, 220f));
+		_hands.Right.AddChild(_promptUi);
+
+		_panelButtons = new VrPanelButtons { Name = "VrPanelButtons" };
+		_panelButtons.Setup(_hands, _input, _leftUi, _rightUi);
+		AddChild(_panelButtons);
 
 		_slots = new VrSlotPointer { Name = "VrSlotPointer" };
 		_slots.Setup(_hands, _rightUi, _input);
 		AddChild(_slots);
+		_grab.SetSlotPointer(_slots);
 	}
 
 	public override void _ExitTree()
@@ -348,10 +402,34 @@ public partial class VrRig : Node3D
 		}
 
 		Basis inverse = _player.GlobalBasis.Orthonormalized().Inverse();
+		Basis tilt = BodyTilt();
 
-		_origin.Transform = new Transform3D(
-			inverse * desired,
-			inverse * new Vector3(_originOffset.X, height, _originOffset.Y));
+		Vector3 head = _camera.Position;
+		Vector3 shift = tilt * (desired * head) - desired * head;
+		Vector3 local = new Vector3(_originOffset.X, height, _originOffset.Y) - shift;
+
+		_origin.Transform = new Transform3D(inverse * tilt * desired, inverse * local);
+	}
+
+	private Basis BodyTilt()
+	{
+		if (!VrSettings.CameraRoll)
+		{
+			return Basis.Identity;
+		}
+
+		float body = _player.GlobalBasis.Orthonormalized().GetEuler(EulerOrder.Yxz).Z;
+		float head = GodotObject.IsInstanceValid(_player.CameraForward)
+			? _player.CameraForward.GlobalBasis.Orthonormalized().GetEuler(EulerOrder.Yxz).Z
+			: body;
+
+		if (Mathf.Abs(head) > 0.05f && _rollLog++ % 60 == 0)
+		{
+			GD.Print($"[PratfallVR] roll body {Mathf.RadToDeg(body):F1} head {Mathf.RadToDeg(head):F1}");
+		}
+
+		float roll = Mathf.Wrap(head, -Mathf.Pi, Mathf.Pi) * VrSettings.CameraRollStrength;
+		return Basis.FromEuler(new Vector3(0f, 0f, roll), EulerOrder.Yxz);
 	}
 
 	private void Attach()
@@ -370,6 +448,36 @@ public partial class VrRig : Node3D
 		if (GodotObject.IsInstanceValid(_interaction))
 		{
 			_interaction.Bind(_player, _movement.Camera);
+		}
+
+		if (GodotObject.IsInstanceValid(_grab))
+		{
+			_grab.Bind(_player);
+		}
+
+		if (GodotObject.IsInstanceValid(_triggers))
+		{
+			_triggers.Bind(_player, _camera);
+		}
+
+		if (GodotObject.IsInstanceValid(_pickaxe))
+		{
+			_pickaxe.Bind(_player);
+		}
+
+		if (GodotObject.IsInstanceValid(_belt))
+		{
+			_belt.Bind(_player);
+		}
+
+		if (GodotObject.IsInstanceValid(_flare))
+		{
+			_flare.Bind(_player);
+		}
+
+		if (GodotObject.IsInstanceValid(_panelButtons))
+		{
+			_panelButtons.Bind(_player);
 		}
 
 		AttachHandIk();
@@ -417,6 +525,36 @@ public partial class VrRig : Node3D
 		if (GodotObject.IsInstanceValid(_interaction))
 		{
 			_interaction.Unbind();
+		}
+
+		if (GodotObject.IsInstanceValid(_grab))
+		{
+			_grab.Unbind();
+		}
+
+		if (GodotObject.IsInstanceValid(_triggers))
+		{
+			_triggers.Unbind();
+		}
+
+		if (GodotObject.IsInstanceValid(_pickaxe))
+		{
+			_pickaxe.Unbind();
+		}
+
+		if (GodotObject.IsInstanceValid(_belt))
+		{
+			_belt.Unbind();
+		}
+
+		if (GodotObject.IsInstanceValid(_flare))
+		{
+			_flare.Unbind();
+		}
+
+		if (GodotObject.IsInstanceValid(_panelButtons))
+		{
+			_panelButtons.Unbind();
 		}
 
 		if (GodotObject.IsInstanceValid(_player))
@@ -490,6 +628,81 @@ public partial class VrRig : Node3D
 			VrSettings.SaveHands();
 		}
 		_handPrintHeld = save;
+
+		bool grab = Input.IsPhysicalKeyPressed(Key.Kp6);
+		if (grab && !_grabToggleHeld)
+		{
+			VrSettings.Grab = !VrSettings.Grab;
+			GD.Print($"[PratfallVR] grip grabbing {(VrSettings.Grab ? "on" : "off")}");
+		}
+		_grabToggleHeld = grab;
+
+		bool roll = Input.IsPhysicalKeyPressed(Key.F3);
+		if (roll && !_rollHeld)
+		{
+			VrSettings.CameraRoll = !VrSettings.CameraRoll;
+			GD.Print($"[PratfallVR] camera roll {(VrSettings.CameraRoll ? "on" : "off")}");
+		}
+		_rollHeld = roll;
+
+		bool mode = Input.IsPhysicalKeyPressed(Key.KpPeriod);
+		if (mode && !_modeHeld)
+		{
+			VrSettings.DoubleHand = !VrSettings.DoubleHand;
+			GD.Print($"[PratfallVR] double hand mode {(VrSettings.DoubleHand ? "on" : "off")} (numpad * to save)");
+		}
+		_modeHeld = mode;
+
+		bool auto = Input.IsPhysicalKeyPressed(Key.Kp4);
+		if (auto && !_autoGrabHeld)
+		{
+			VrSettings.AutoGrab = !VrSettings.AutoGrab;
+			GD.Print($"[PratfallVR] auto grab {(VrSettings.AutoGrab ? "on" : "off")}");
+		}
+		_autoGrabHeld = auto;
+
+		bool weaker = Input.IsPhysicalKeyPressed(Key.F10);
+		if (weaker && !_throwDownHeld)
+		{
+			SetThrowPower(VrSettings.ThrowVelocityScale - VrSettings.ThrowVelocityStep);
+		}
+		_throwDownHeld = weaker;
+
+		bool stronger = Input.IsPhysicalKeyPressed(Key.F11);
+		if (stronger && !_throwUpHeld)
+		{
+			SetThrowPower(VrSettings.ThrowVelocityScale + VrSettings.ThrowVelocityStep);
+		}
+		_throwUpHeld = stronger;
+
+		bool shorter = Input.IsPhysicalKeyPressed(Key.F1);
+		if (shorter && !_rangeDownHeld)
+		{
+			SetPickaxeRange(VrSettings.PickaxeRange - VrSettings.PickaxeRangeStep);
+		}
+		_rangeDownHeld = shorter;
+
+		bool longer = Input.IsPhysicalKeyPressed(Key.F2);
+		if (longer && !_rangeUpHeld)
+		{
+			SetPickaxeRange(VrSettings.PickaxeRange + VrSettings.PickaxeRangeStep);
+		}
+		_rangeUpHeld = longer;
+
+		bool dump = Input.IsPhysicalKeyPressed(Key.F12);
+		if (dump && !_dumpHeld)
+		{
+			DumpBindings();
+		}
+		_dumpHeld = dump;
+
+		bool triggers = Input.IsPhysicalKeyPressed(Key.KpSubtract);
+		if (triggers && !_triggerToggleHeld)
+		{
+			VrSettings.Triggers = !VrSettings.Triggers;
+			GD.Print($"[PratfallVR] triggers {(VrSettings.Triggers ? "on" : "off")}");
+		}
+		_triggerToggleHeld = triggers;
 	}
 
 	private void HandleScaleKeys()
@@ -514,6 +727,47 @@ public partial class VrRig : Node3D
 		_scaleDownHeld = down;
 		_scaleUpHeld = up;
 		_scaleResetHeld = reset;
+	}
+
+	private static void DumpBindings()
+	{
+		string[] actions =
+		{
+			"interact", "use_pickaxe", "primary_action", "drop_item",
+			"catch", "catch_toggle", "item_stash", "throw_flare",
+			"honk", "ping", "emote", "item_select_next", "item_select_previous"
+		};
+
+		foreach (string action in actions)
+		{
+			StringName name = new StringName(action);
+			if (!InputMap.HasAction(name))
+			{
+				GD.Print($"[PratfallVR] action '{action}' missing");
+				continue;
+			}
+
+			foreach (InputEvent bound in InputMap.ActionGetEvents(name))
+			{
+				GD.Print($"[PratfallVR] '{action}' <- {bound.AsText()} [{bound.GetType().Name}]");
+			}
+		}
+	}
+
+	private void SetPickaxeRange(int range)
+	{
+		VrSettings.PickaxeRange = Mathf.Clamp(range, 1, 12);
+		if (GodotObject.IsInstanceValid(_player) && _player.PlayerPickaxeComponent != null)
+		{
+			_player.PlayerPickaxeComponent.Range = VrSettings.PickaxeRange;
+		}
+		GD.Print($"[PratfallVR] pickaxe range {VrSettings.PickaxeRange} (F1 shorter, F2 longer)");
+	}
+
+	private static void SetThrowPower(float scale)
+	{
+		VrSettings.ThrowVelocityScale = Mathf.Clamp(scale, 0.2f, 8f);
+		GD.Print($"[PratfallVR] throw power {VrSettings.ThrowVelocityScale:F2} (F10 weaker, F11 stronger)");
 	}
 
 	private void SetWorldScale(float scale)

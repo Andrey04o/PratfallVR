@@ -9,6 +9,8 @@ public partial class VrInteraction : Node3D
 
 	private VrHands _hands;
 	private Node3D _anchor;
+	private Node3D _leftAnchor;
+	private bool _right = true;
 	private InteractionComponent _interaction;
 	private Area3D _area;
 	private Node _areaParent;
@@ -27,6 +29,24 @@ public partial class VrInteraction : Node3D
 
 		_anchor = new Node3D { Name = "InteractAnchor" };
 		_hands.RightAim.AddChild(_anchor);
+
+		_leftAnchor = new Node3D { Name = "InteractAnchorLeft" };
+		_hands.LeftAim.AddChild(_leftAnchor);
+	}
+
+	public bool IsRightHand => _right;
+
+	public void SetHand(bool right)
+	{
+		if (_right == right || !_moved || !GodotObject.IsInstanceValid(_area))
+		{
+			return;
+		}
+
+		_right = right;
+		Transform3D local = _area.Transform;
+		_area.Reparent(right ? _anchor : _leftAnchor, keepGlobalTransform: false);
+		_area.Transform = local;
 	}
 
 	public override void _ExitTree()
@@ -104,7 +124,11 @@ public partial class VrInteraction : Node3D
 			return;
 		}
 
-		if (!_moved || !_hands.TryGetRay(out Vector3 origin, out Vector3 direction))
+		bool hasRay = _right
+			? _hands.TryGetRay(out Vector3 origin, out Vector3 direction)
+			: _hands.TryGetLeftRay(out origin, out direction);
+
+		if (!_moved || !hasRay)
 		{
 			_hands.HidePointer();
 			return;
@@ -115,11 +139,11 @@ public partial class VrInteraction : Node3D
 
 		if (!VrSettings.ShouldShowLine(VrSettings.InteractionLine, onTarget))
 		{
-			_hands.HideLine(right: true);
+			_hands.HideLine(_right);
 		}
 		else
 		{
-			_hands.SetLine(right: true, onTarget ? target.GlobalPosition : origin + direction * _reach);
+			_hands.SetLine(_right, onTarget ? target.GlobalPosition : origin + direction * _reach);
 		}
 
 		if (!onTarget || !VrSettings.InteractionReticle)

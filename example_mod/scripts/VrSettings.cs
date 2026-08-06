@@ -3,6 +3,7 @@ using Godot;
 public static class VrSettings
 {
 	private const string HandsPath = "user://pratfallvr_hands.cfg";
+	private const string TriggersPath = "user://pratfallvr_triggers.cfg";
 
 	public enum LinePolicy
 	{
@@ -30,11 +31,47 @@ public static class VrSettings
 	public static float RoomMaxGap = 1.2f;
 	public static float RoomCatchupSpeed = 4f;
 
+	public static bool CameraRoll = true;
+	public static float CameraRollStrength = 1f;
+
 	public static bool ForceHeadHeight = true;
 	public static float HeadFreeRadius = 0.1f;
 	public static float HeadReturnRate = 2.5f;
 	public static float HeadClampDown = 0.8f;
 	public static float HeadClampUp = 0.4f;
+
+	public static bool Grab = true;
+	public static bool DoubleHand = false;
+	public static bool AutoGrab = true;
+	public static float ArmThrowSpeed = 1.5f;
+	public static int PickaxeRange = 4;
+	public static int PickaxeRangeStep = 1;
+	public static float GripThreshold = 0.6f;
+	public static float TriggerThreshold = 0.6f;
+	public static float ThrowVelocityScale = 2.6f;
+	public static float ThrowVelocityStep = 0.2f;
+	public static float ThrowMaxSpeed = 30f;
+	public static float ThrowAngularScale = 0.8f;
+
+	public static string HonkIcon = "HornFakeSlot";
+	public static float HonkDuration = 0.4f;
+	public static Vector3 PromptOffset = new Vector3(0f, 0.10f, 0.02f);
+	public static Vector3 PromptEuler = new Vector3(-55f, 0f, 0f);
+
+	public static bool Triggers = true;
+	public static float TriggerRadius = 0.13f;
+	public static float BeltItemScale = 0.35f;
+	public static float HapticAmplitude = 0.4f;
+	public static float HapticDuration = 0.06f;
+
+	public static Vector3 PickaxeTrigger = new Vector3(0f, -0.14f, 0.26f);
+	public static Vector3 FlareTrigger = new Vector3(-0.20f, -0.30f, 0.18f);
+	public static Vector3[] BeltTriggers =
+	{
+		new Vector3(-0.22f, -0.55f, -0.10f),
+		new Vector3(0f, -0.55f, -0.18f),
+		new Vector3(0.22f, -0.55f, -0.10f)
+	};
 
 	public static bool HandIk = true;
 	public static Quaternion HandRotationLeft = new Quaternion(0.50093573f, -0.543948f, 0.58694124f, -0.32967266f);
@@ -79,5 +116,38 @@ public static class VrSettings
 		HandOffsetRight = config.GetValue("hands", "offset_right", HandOffsetRight).AsVector3();
 
 		GD.Print("[PratfallVR] hand calibration loaded");
+	}
+
+	public static void SaveTriggers()
+	{
+		ConfigFile config = new ConfigFile();
+		config.SetValue("triggers", "pickaxe", PickaxeTrigger);
+		config.SetValue("triggers", "flare", FlareTrigger);
+		config.SetValue("mode", "double_hand", DoubleHand);
+		for (int i = 0; i < BeltTriggers.Length; i++)
+		{
+			config.SetValue("triggers", $"belt{i}", BeltTriggers[i]);
+		}
+		config.Save(TriggersPath);
+		GD.Print($"[PratfallVR] trigger placement saved to {ProjectSettings.GlobalizePath(TriggersPath)}");
+	}
+
+	public static void LoadTriggers()
+	{
+		ConfigFile config = new ConfigFile();
+		if (config.Load(TriggersPath) != Error.Ok)
+		{
+			return;
+		}
+
+		PickaxeTrigger = config.GetValue("triggers", "pickaxe", PickaxeTrigger).AsVector3();
+		FlareTrigger = config.GetValue("triggers", "flare", FlareTrigger).AsVector3();
+		DoubleHand = config.GetValue("mode", "double_hand", DoubleHand).AsBool();
+		for (int i = 0; i < BeltTriggers.Length; i++)
+		{
+			BeltTriggers[i] = config.GetValue("triggers", $"belt{i}", BeltTriggers[i]).AsVector3();
+		}
+
+		GD.Print("[PratfallVR] trigger placement loaded");
 	}
 }

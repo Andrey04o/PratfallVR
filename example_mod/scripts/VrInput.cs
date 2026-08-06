@@ -9,6 +9,7 @@ public partial class VrInput : Node
 	private static readonly StringName Primary = "primary";
 	private static readonly StringName TriggerValue = "trigger";
 	private static readonly StringName GripClick = "grip_click";
+	private static readonly StringName GripValue = "grip";
 	private static readonly StringName AxButton = "ax_button";
 	private static readonly StringName ByButton = "by_button";
 	private static readonly StringName MenuButton = "menu_button";
@@ -22,6 +23,25 @@ public partial class VrInput : Node
 	public float TurnAxis { get; private set; }
 
 	public bool SuppressLeftTrigger { get; set; }
+
+	public bool SuppressRightTrigger { get; set; }
+
+	public bool GripLeft { get; private set; }
+
+	public bool GripRight { get; private set; }
+
+	public bool InteractPressed { get; set; }
+
+	public bool PickaxeInLeftHand { get; set; }
+
+	public bool PickaxeHeld { get; set; }
+
+	public float TriggerLeft { get; private set; }
+
+	public float TriggerRight { get; private set; }
+
+	public bool FlareButton { get; private set; }
+
 
 	public void Setup(VrHands hands)
 	{
@@ -57,15 +77,27 @@ public partial class VrInput : Node
 		SendAxis(JoyAxis.LeftY, -leftStick.Y);
 		SendAxis(JoyAxis.RightX, rightStick.X);
 		SendAxis(JoyAxis.RightY, -rightStick.Y);
-		SendAxis(JoyAxis.TriggerLeft, SuppressLeftTrigger ? 0f : ReadFloat(left, TriggerValue));
-		SendAxis(JoyAxis.TriggerRight, ReadFloat(right, TriggerValue));
+		TriggerLeft = ReadFloat(left, TriggerValue);
+		TriggerRight = ReadFloat(right, TriggerValue);
+
+		float pickaxe = PickaxeHeld
+			? (PickaxeInLeftHand ? TriggerLeft : TriggerRight)
+			: 0f;
+
+		float rawLeft = SuppressLeftTrigger ? 0f : TriggerLeft;
+		SendAxis(JoyAxis.TriggerLeft, VrSettings.DoubleHand ? pickaxe : Mathf.Max(rawLeft, pickaxe));
+		SendAxis(JoyAxis.TriggerRight, SuppressRightTrigger ? 0f : TriggerRight);
+
+		GripLeft = ReadGrip(left);
+		GripRight = ReadGrip(right);
 
 		SendButton(JoyButton.A, IsPressed(right, AxButton));
-		SendButton(JoyButton.B, IsPressed(right, ByButton));
-		SendButton(JoyButton.X, IsPressed(left, AxButton));
-		SendButton(JoyButton.Y, IsPressed(left, ByButton));
-		SendButton(JoyButton.LeftShoulder, IsPressed(left, GripClick));
-		SendButton(JoyButton.RightShoulder, IsPressed(right, GripClick));
+		FlareButton = IsPressed(left, AxButton);
+		SendButton(JoyButton.DpadDown, IsPressed(right, ByButton));
+		SendButton(JoyButton.X, InteractPressed && !VrUi.IsMenuMode());
+		SendButton(JoyButton.Y, false);
+		SendButton(JoyButton.LeftShoulder, VrSettings.DoubleHand ? IsPressed(left, ByButton) : GripLeft);
+		SendButton(JoyButton.RightShoulder, false);
 		SendButton(JoyButton.LeftStick, IsPressed(left, PrimaryClick));
 		SendButton(JoyButton.RightStick, IsPressed(right, PrimaryClick));
 		SendButton(JoyButton.Start, IsPressed(left, MenuButton) || IsPressed(right, MenuButton));
@@ -87,6 +119,15 @@ public partial class VrInput : Node
 			return 0f;
 		}
 		return controller.GetFloat(action);
+	}
+
+	private static bool ReadGrip(XRController3D controller)
+	{
+		if (IsPressed(controller, GripClick))
+		{
+			return true;
+		}
+		return ReadFloat(controller, GripValue) > VrSettings.GripThreshold;
 	}
 
 	private static bool IsPressed(XRController3D controller, StringName button)
