@@ -10,6 +10,9 @@ public partial class VrInput : Node
 	private static readonly StringName TriggerValue = "trigger";
 	private static readonly StringName GripClick = "grip_click";
 	private static readonly StringName GripValue = "grip";
+	private static readonly StringName PauseAction = "_toggle_pause_menu";
+
+	private bool _pauseHeld;
 	private static readonly StringName AxButton = "ax_button";
 	private static readonly StringName ByButton = "by_button";
 	private static readonly StringName MenuButton = "menu_button";
@@ -96,6 +99,13 @@ public partial class VrInput : Node
 		SendButton(JoyButton.A, IsPressed(right, AxButton));
 		SendButton(JoyButton.B, menu && IsPressed(right, ByButton));
 		SendButton(JoyButton.Y, menu && IsPressed(left, ByButton));
+
+		bool pause = IsPressed(left, ByButton) && !menu;
+		if (pause != _pauseHeld)
+		{
+			_pauseHeld = pause;
+			Input.ParseInputEvent(new InputEventAction { Action = PauseAction, Pressed = pause });
+		}
 
 		FlareButton = !menu && IsPressed(left, AxButton);
 		SendButton(JoyButton.DpadDown, !menu && IsPressed(right, ByButton));

@@ -28,7 +28,6 @@ public partial class VrPanelButtons : Node3D
 	public override void _Ready()
 	{
 		ProcessPriority = 1003;
-		RenameThrowPrompt();
 	}
 
 	public void Bind(Player player)
@@ -110,22 +109,6 @@ public partial class VrPanelButtons : Node3D
 		}
 	}
 
-	private static void RenameThrowPrompt()
-	{
-		FieldInfo field = typeof(InputActions).GetField(
-			"InputActionNameOverrides",
-			BindingFlags.NonPublic | BindingFlags.Static);
-
-		if (field?.GetValue(null) is Dictionary<string, string> overrides)
-		{
-			overrides["drop_item"] = "Drop / Throw (release)";
-			GD.Print("[PratfallVR] throw prompt renamed to 'Throw (release)'");
-		}
-		else
-		{
-			GD.PrintErr("[PratfallVR] could not reach InputActionNameOverrides");
-		}
-	}
 
 	private void FindHonk()
 	{

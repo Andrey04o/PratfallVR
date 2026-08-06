@@ -83,7 +83,8 @@ void fragment() {
 		_panel = new MeshInstance3D
 		{
 			Name = "VrUiPanel",
-			Mesh = new QuadMesh { Size = _quadSize }
+			Mesh = new QuadMesh { Size = _quadSize },
+			Layers = VrSettings.UiLayer
 		};
 		_camera.AddChild(_panel);
 		_panel.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;

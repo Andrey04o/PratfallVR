@@ -87,6 +87,7 @@ public partial class VrHandUi : Node3D
 			Transform = new Transform3D(
 				Basis.FromEuler(new Vector3(Mathf.DegToRad(_euler.X), Mathf.DegToRad(_euler.Y), Mathf.DegToRad(_euler.Z)), EulerOrder.Yxz),
 				_offset),
+			Layers = VrSettings.UiLayer,
 			Visible = false
 		};
 		AddChild(_panel);

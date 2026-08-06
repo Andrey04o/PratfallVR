@@ -113,6 +113,8 @@ public partial class VrRig : Node3D
 		_flare.Setup(_hands, _input, _triggers, _grab);
 		AddChild(_flare);
 
+		AddChild(new VrGlyphs { Name = "VrGlyphs" });
+
 		_ping = new VrPing { Name = "VrPing" };
 		_ping.Setup(_hands);
 		AddChild(_ping);
@@ -133,21 +135,53 @@ public partial class VrRig : Node3D
 		GD.Print("[PratfallVR] rig ready");
 	}
 
+	private const int PromptWidth = 1300;
+
+	private static void Centre(Control node)
+	{
+		node.Size = new Vector2(PromptWidth, Mathf.Min(node.Size.Y, 110f));
+		node.GrowHorizontal = Control.GrowDirection.Both;
+		node.GrowVertical = Control.GrowDirection.End;
+
+		Align(node);
+	}
+
 	private static void Stack(Control node)
 	{
-		node.Size = new Vector2(660f, 150f);
+		node.Size = new Vector2(PromptWidth, 150f);
+		node.GrowHorizontal = Control.GrowDirection.Both;
 		node.GrowVertical = Control.GrowDirection.End;
 
 		if (node is BoxContainer box)
 		{
 			box.Alignment = BoxContainer.AlignmentMode.Begin;
 		}
+
+		Align(node);
 	}
 
-	private static void Shrink(Control node)
+	private static void Align(Node node)
 	{
-		node.Size = new Vector2(node.Size.X, 200f);
-		node.GrowVertical = Control.GrowDirection.End;
+		if (node is BoxContainer container)
+		{
+			container.Alignment = container is VBoxContainer
+				? container.Alignment
+				: BoxContainer.AlignmentMode.Center;
+		}
+
+		if (node is Label label)
+		{
+			label.HorizontalAlignment = HorizontalAlignment.Center;
+		}
+
+		foreach (Node child in node.GetChildren())
+		{
+			if (child is Control control)
+			{
+				control.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+				Align(control);
+			}
+		}
 	}
 
 	private void CreateHandUi()
@@ -168,12 +202,12 @@ public partial class VrRig : Node3D
 		_hands.Right.AddChild(_rightUi);
 
 		_promptUi = new VrHandUi { Name = "VrPromptUi" };
-		_promptUi.Setup(_camera, new Vector2I(900, 460), VrSettings.PromptOffset, VrSettings.PromptEuler);
+		_promptUi.Setup(_camera, new Vector2I(1300, 460), VrSettings.PromptOffset, VrSettings.PromptEuler);
 		_promptUi.Billboard = true;
-		_promptUi.Add(_ => ButtonPrompBarController.Instance?.BoxContainer, new Vector2(120f, 300f), Stack);
-		_promptUi.Add(hud => hud.InteractionPanel, new Vector2(120f, 20f));
-		_promptUi.Add(hud => hud.InteractionButtonPrompt, new Vector2(120f, 120f));
-		_promptUi.Add(hud => hud.InteractionDetailPanel, new Vector2(120f, 220f), Shrink);
+		_promptUi.Add(hud => hud.InteractionPanel, new Vector2(0f, 20f), Centre);
+		_promptUi.Add(hud => hud.InteractionButtonPrompt, new Vector2(0f, 130f), Centre);
+		_promptUi.Add(hud => hud.InteractionDetailPanel, new Vector2(0f, 240f), Centre);
+		_promptUi.Add(_ => ButtonPrompBarController.Instance?.BoxContainer, new Vector2(0f, 300f), Stack);
 		_hands.Right.AddChild(_promptUi);
 
 		_panelButtons = new VrPanelButtons { Name = "VrPanelButtons" };
