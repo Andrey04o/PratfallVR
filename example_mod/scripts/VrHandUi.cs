@@ -7,6 +7,7 @@ public partial class VrHandUi : Node3D
 	{
 		public string Name;
 		public System.Func<PlayerHudController, Control> Resolve;
+		public System.Action<Control> Configure;
 		public Vector2 Position;
 		public Control Node;
 	}
@@ -39,9 +40,9 @@ public partial class VrHandUi : Node3D
 		_entries.Add(new Entry { Name = name, Position = position });
 	}
 
-	public void Add(System.Func<PlayerHudController, Control> resolve, Vector2 position)
+	public void Add(System.Func<PlayerHudController, Control> resolve, Vector2 position, System.Action<Control> configure = null)
 	{
-		_entries.Add(new Entry { Resolve = resolve, Position = position });
+		_entries.Add(new Entry { Resolve = resolve, Position = position, Configure = configure });
 	}
 
 	private Control Find(PlayerHudController hud, Entry entry)
@@ -72,6 +73,7 @@ public partial class VrHandUi : Node3D
 		{
 			Name = "HandUiRoot",
 			Size = _size,
+			ClipContents = true,
 			MouseFilter = Control.MouseFilterEnum.Ignore
 		};
 		_viewport.AddChild(_root);
@@ -143,6 +145,8 @@ public partial class VrHandUi : Node3D
 			{
 				node.Size = size;
 			}
+
+			entry.Configure?.Invoke(node);
 
 			entry.Node = node;
 		}

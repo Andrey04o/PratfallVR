@@ -133,6 +133,23 @@ public partial class VrRig : Node3D
 		GD.Print("[PratfallVR] rig ready");
 	}
 
+	private static void Stack(Control node)
+	{
+		node.Size = new Vector2(660f, 150f);
+		node.GrowVertical = Control.GrowDirection.End;
+
+		if (node is BoxContainer box)
+		{
+			box.Alignment = BoxContainer.AlignmentMode.Begin;
+		}
+	}
+
+	private static void Shrink(Control node)
+	{
+		node.Size = new Vector2(node.Size.X, 200f);
+		node.GrowVertical = Control.GrowDirection.End;
+	}
+
 	private void CreateHandUi()
 	{
 		_leftUi = new VrHandUi { Name = "VrLeftUi" };
@@ -153,10 +170,10 @@ public partial class VrRig : Node3D
 		_promptUi = new VrHandUi { Name = "VrPromptUi" };
 		_promptUi.Setup(_camera, new Vector2I(900, 460), VrSettings.PromptOffset, VrSettings.PromptEuler);
 		_promptUi.Billboard = true;
-		_promptUi.Add(_ => ButtonPrompBarController.Instance?.BoxContainer, new Vector2(120f, 320f));
+		_promptUi.Add(_ => ButtonPrompBarController.Instance?.BoxContainer, new Vector2(120f, 300f), Stack);
 		_promptUi.Add(hud => hud.InteractionPanel, new Vector2(120f, 20f));
 		_promptUi.Add(hud => hud.InteractionButtonPrompt, new Vector2(120f, 120f));
-		_promptUi.Add(hud => hud.InteractionDetailPanel, new Vector2(120f, 220f));
+		_promptUi.Add(hud => hud.InteractionDetailPanel, new Vector2(120f, 220f), Shrink);
 		_hands.Right.AddChild(_promptUi);
 
 		_panelButtons = new VrPanelButtons { Name = "VrPanelButtons" };
