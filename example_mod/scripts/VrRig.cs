@@ -418,18 +418,36 @@ public partial class VrRig : Node3D
 			return Basis.Identity;
 		}
 
-		float body = _player.GlobalBasis.Orthonormalized().GetEuler(EulerOrder.Yxz).Z;
-		float head = GodotObject.IsInstanceValid(_player.CameraForward)
-			? _player.CameraForward.GlobalBasis.Orthonormalized().GetEuler(EulerOrder.Yxz).Z
-			: body;
-
-		if (Mathf.Abs(head) > 0.05f && _rollLog++ % 60 == 0)
+		if (!IsRagdolling() || !GodotObject.IsInstanceValid(_movement.Head))
 		{
-			GD.Print($"[PratfallVR] roll body {Mathf.RadToDeg(body):F1} head {Mathf.RadToDeg(head):F1}");
+			return Basis.Identity;
 		}
 
-		float roll = Mathf.Wrap(head, -Mathf.Pi, Mathf.Pi) * VrSettings.CameraRollStrength;
-		return Basis.FromEuler(new Vector3(0f, 0f, roll), EulerOrder.Yxz);
+		Basis head = _movement.Head.GlobalBasis.Orthonormalized();
+		Basis body = _player.GlobalBasis.Orthonormalized();
+		Vector3 euler = (body.Inverse() * head).GetEuler(EulerOrder.Yxz);
+
+		float roll = Mathf.Wrap(euler.Z, -Mathf.Pi, Mathf.Pi) * VrSettings.CameraRollStrength;
+		float pitch = Mathf.Wrap(euler.X, -Mathf.Pi, Mathf.Pi) * VrSettings.CameraRollStrength;
+
+		return Basis.FromEuler(new Vector3(pitch, 0f, roll), EulerOrder.Yxz);
+	}
+
+	private bool IsRagdolling()
+	{
+		if (!GodotObject.IsInstanceValid(_player))
+		{
+			return false;
+		}
+
+		PlayerUnconsciousComponent unconscious = _player.PlayerUnconsciousComponent;
+		if (unconscious != null && unconscious.IsUnconscious)
+		{
+			return true;
+		}
+
+		DeathComponent death = _player.DeathComponent;
+		return death != null && death.IsDead();
 	}
 
 	private void Attach()
@@ -571,6 +589,18 @@ public partial class VrRig : Node3D
 
 	private void ApplyHeadRotation()
 	{
+		bool ragdoll = VrSettings.CameraRoll && IsRagdolling();
+
+		if (GodotObject.IsInstanceValid(_handIk))
+		{
+			_handIk.Suspended = ragdoll;
+		}
+
+		if (ragdoll)
+		{
+			return;
+		}
+
 		Vector3 euler = _camera.GlobalBasis.Orthonormalized().GetEuler(EulerOrder.Yxz);
 		float pitch = Mathf.Clamp(-euler.X, -PitchLimit, PitchLimit);
 		float yaw = Mathf.Wrap(euler.Y + Mathf.Pi, -Mathf.Pi, Mathf.Pi);

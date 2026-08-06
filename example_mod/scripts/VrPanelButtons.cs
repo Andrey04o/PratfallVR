@@ -86,7 +86,8 @@ public partial class VrPanelButtons : Node3D
 			_hovered = value;
 			if (GodotObject.IsInstanceValid(_honk))
 			{
-				_honk.Scale = value ? Vector2.One * 1.15f : Vector2.One;
+				float scale = VrSettings.HonkIconScale * (value ? 1.15f : 1f);
+				_honk.Scale = Vector2.One * scale;
 			}
 		}
 
@@ -137,6 +138,9 @@ public partial class VrPanelButtons : Node3D
 		int hidden = 0;
 		if (GodotObject.IsInstanceValid(_honk))
 		{
+			_honk.PivotOffset = _honk.Size * 0.5f;
+			_honk.Scale = Vector2.One * VrSettings.HonkIconScale;
+
 			foreach (Node child in _honk.GetChildren())
 			{
 				if (child is Control control && child.GetType().Name.Contains("ButtonPrompt"))

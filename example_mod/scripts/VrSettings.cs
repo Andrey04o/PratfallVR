@@ -55,6 +55,7 @@ public static class VrSettings
 
 	public static string HonkIcon = "HornFakeSlot";
 	public static float HonkDuration = 0.4f;
+	public static float HonkIconScale = 2f;
 	public static Vector3 PromptOffset = new Vector3(0f, 0.10f, 0.02f);
 	public static Vector3 PromptEuler = new Vector3(-55f, 0f, 0f);
 

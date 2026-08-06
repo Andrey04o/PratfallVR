@@ -138,7 +138,11 @@ public partial class VrHandUi : Node3D
 			node.Reparent(_root, keepGlobalTransform: false);
 			node.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
 			node.Position = entry.Position;
-			node.Size = size;
+
+			if (size.X > 1f && size.Y > 1f)
+			{
+				node.Size = size;
+			}
 
 			entry.Node = node;
 		}

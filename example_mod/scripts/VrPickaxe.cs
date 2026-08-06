@@ -139,14 +139,13 @@ public partial class VrPickaxe : Node3D
 
 		if (showing)
 		{
-			Node3D mount = HandSocket(right: false) ?? _hands.Left;
 			_aim = new Node3D
 			{
 				Name = "PickaxeAim",
 				Position = new Vector3(0f, 0f, -0.05f),
 				Rotation = new Vector3(0f, Mathf.Pi, 0f)
 			};
-			mount.AddChild(_aim);
+			_hands.Left.AddChild(_aim);
 
 			_player.CameraForward = _aim;
 			if (GodotObject.IsInstanceValid(_pickaxe))

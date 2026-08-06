@@ -32,6 +32,8 @@ public partial class VrHandIk : SkeletonModifier3D
 	private readonly Arm _right = new Arm();
 	private bool _resolved;
 
+	public bool Suspended { get; set; }
+
 	public void Setup(VrHands hands)
 	{
 		_hands = hands;
@@ -174,7 +176,7 @@ public partial class VrHandIk : SkeletonModifier3D
 		_left.Animated = _skeleton.GetBoneGlobalPose(_left.Hand);
 		_right.Animated = _skeleton.GetBoneGlobalPose(_right.Hand);
 
-		if (!VrSettings.HandIk)
+		if (!VrSettings.HandIk || Suspended)
 		{
 			return;
 		}
