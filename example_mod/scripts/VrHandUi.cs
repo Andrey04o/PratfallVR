@@ -187,6 +187,27 @@ public partial class VrHandUi : Node3D
 
 	public Control Surface => _root;
 
+	public void SetPlacement(Vector3 offset, Vector3 eulerDegrees)
+	{
+		_offset = offset;
+		_euler = eulerDegrees;
+		ApplyPlacement();
+	}
+
+	private void ApplyPlacement()
+	{
+		if (!GodotObject.IsInstanceValid(_panel))
+		{
+			return;
+		}
+
+		_panel.Transform = new Transform3D(
+			Basis.FromEuler(
+				new Vector3(Mathf.DegToRad(_euler.X), Mathf.DegToRad(_euler.Y), Mathf.DegToRad(_euler.Z)),
+				EulerOrder.Yxz),
+			_offset);
+	}
+
 	public bool TryProject(Vector3 origin, Vector3 direction, out Vector2 pixel, out Vector3 hit)
 	{
 		pixel = Vector2.Zero;

@@ -14,6 +14,7 @@ public partial class VrPanelButtons : Node3D
 	private bool _moved;
 	private bool _trimmed;
 	private bool _hovered;
+	private bool _scaled;
 	private bool _pressed;
 
 	public void Setup(VrHands hands, VrInput input, VrHandUi leftUi, VrHandUi rightUi)
@@ -58,6 +59,13 @@ public partial class VrPanelButtons : Node3D
 		{
 			SetHovered(false);
 			return;
+		}
+
+		if (!_scaled && _honk.Size.X > 1f)
+		{
+			_honk.PivotOffset = _honk.Size * 0.5f;
+			_honk.Scale = Vector2.One * VrSettings.HonkIconScale;
+			_scaled = true;
 		}
 
 		if (!_hands.TryGetRay(out Vector3 origin, out Vector3 direction)
@@ -140,6 +148,12 @@ public partial class VrPanelButtons : Node3D
 		{
 			_honk.PivotOffset = _honk.Size * 0.5f;
 			_honk.Scale = Vector2.One * VrSettings.HonkIconScale;
+			_honk.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+
+			if (_honk is BoxContainer box)
+			{
+				box.Alignment = BoxContainer.AlignmentMode.Center;
+			}
 
 			foreach (Node child in _honk.GetChildren())
 			{

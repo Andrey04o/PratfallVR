@@ -4,6 +4,8 @@ public static class VrSettings
 {
 	private const string HandsPath = "user://pratfallvr_hands.cfg";
 	private const string TriggersPath = "user://pratfallvr_triggers.cfg";
+	private const string PanelsPath = "user://pratfallvr_panels.cfg";
+	private const int PanelsVersion = 3;
 
 	public enum LinePolicy
 	{
@@ -44,8 +46,12 @@ public static class VrSettings
 	public static bool DoubleHand = false;
 	public static bool AutoGrab = true;
 	public static float ArmThrowSpeed = 1.5f;
-	public static int PickaxeRange = 4;
+	public static bool DefuseGentleDrops = false;
+	public static int PickaxeRange = 5;
 	public static int PickaxeRangeStep = 1;
+	public static bool PickaxeAimOnMesh = true;
+	public static Vector3 PickaxeAimOffset = new Vector3(0f, 0.60025775f, 0f);
+	public static Vector3 PickaxeAimEuler = new Vector3(0f, 90f, 0f);
 	public static float GripThreshold = 0.6f;
 	public static float TriggerThreshold = 0.6f;
 	public static float ThrowVelocityScale = 2.6f;
@@ -56,8 +62,36 @@ public static class VrSettings
 	public static string HonkIcon = "HornFakeSlot";
 	public static float HonkDuration = 0.4f;
 	public static float HonkIconScale = 2f;
-	public static Vector3 PromptOffset = new Vector3(0f, 0.10f, 0.02f);
+	public static bool HideControllers = true;
+	public static bool LineUsesSkinColor = true;
+	public static float LineAlpha = 0.75f;
+	public static Vector3 PromptOffset = new Vector3(-0.0728834f, 0.11687023f, 0.04749602f);
 	public static Vector3 PromptEuler = new Vector3(-55f, 0f, 0f);
+	public static Vector3 LeftPanelOffset = new Vector3(-0.044f, 0f, 0.03f);
+	public static Vector3 LeftPanelEuler = FromColumns(
+		0.1048464f, -0.3151797f, -0.94322276f,
+		0.29772738f, -0.8950013f, 0.33216116f,
+		-0.9488759f, -0.31564912f, -4.1229576e-08f);
+
+	public static Vector3 RightPanelOffset = new Vector3(0.044178963f, 0f, 0.029522583f);
+	public static Vector3 RightPanelEuler = FromColumns(
+		0.105149366f, 0.31537366f, 0.94312406f,
+		-0.29830533f, -0.89470506f, 0.3324409f,
+		0.948661f, -0.31629488f, -2.7651378e-08f);
+
+	private static Vector3 FromColumns(
+		float xx, float xy, float xz,
+		float yx, float yy, float yz,
+		float zx, float zy, float zz)
+	{
+		Basis basis = new Basis(
+			new Vector3(xx, xy, xz),
+			new Vector3(yx, yy, yz),
+			new Vector3(zx, zy, zz)).Orthonormalized();
+
+		Vector3 euler = basis.GetEuler(EulerOrder.Yxz);
+		return new Vector3(Mathf.RadToDeg(euler.X), Mathf.RadToDeg(euler.Y), Mathf.RadToDeg(euler.Z));
+	}
 
 	public static bool Triggers = true;
 	public static float TriggerRadius = 0.13f;
@@ -117,6 +151,49 @@ public static class VrSettings
 		HandOffsetRight = config.GetValue("hands", "offset_right", HandOffsetRight).AsVector3();
 
 		GD.Print("[PratfallVR] hand calibration loaded");
+	}
+
+	public static void SavePanels()
+	{
+		ConfigFile config = new ConfigFile();
+		config.SetValue("left", "offset", LeftPanelOffset);
+		config.SetValue("left", "euler", LeftPanelEuler);
+		config.SetValue("right", "offset", RightPanelOffset);
+		config.SetValue("right", "euler", RightPanelEuler);
+		config.SetValue("prompt", "offset", PromptOffset);
+		config.SetValue("prompt", "euler", PromptEuler);
+		config.SetValue("pickaxe_aim", "offset", PickaxeAimOffset);
+		config.SetValue("pickaxe_aim", "euler", PickaxeAimEuler);
+		config.SetValue("meta", "version", PanelsVersion);
+		config.Save(PanelsPath);
+		GD.Print($"[PratfallVR] panel layout written to {ProjectSettings.GlobalizePath(PanelsPath)}");
+	}
+
+	public static bool LoadPanels()
+	{
+		ConfigFile config = new ConfigFile();
+		if (config.Load(PanelsPath) != Error.Ok)
+		{
+			SavePanels();
+			return false;
+		}
+
+		LeftPanelOffset = config.GetValue("left", "offset", LeftPanelOffset).AsVector3();
+		LeftPanelEuler = config.GetValue("left", "euler", LeftPanelEuler).AsVector3();
+		RightPanelOffset = config.GetValue("right", "offset", RightPanelOffset).AsVector3();
+		RightPanelEuler = config.GetValue("right", "euler", RightPanelEuler).AsVector3();
+		PromptOffset = config.GetValue("prompt", "offset", PromptOffset).AsVector3();
+		PromptEuler = config.GetValue("prompt", "euler", PromptEuler).AsVector3();
+		PickaxeAimOffset = config.GetValue("pickaxe_aim", "offset", PickaxeAimOffset).AsVector3();
+		PickaxeAimEuler = config.GetValue("pickaxe_aim", "euler", PickaxeAimEuler).AsVector3();
+
+		GD.Print($"[PratfallVR] panel layout loaded, left {LeftPanelOffset} / {LeftPanelEuler}");
+		return true;
+	}
+
+	public static void ReloadPanels()
+	{
+		LoadPanels();
 	}
 
 	public static void SaveTriggers()

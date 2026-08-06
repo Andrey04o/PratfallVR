@@ -1,0 +1,88 @@
+[gd_scene format=3 uid="uid://coctudsdix47p"]
+
+[ext_resource type="Script" uid="uid://cwh7exs77n68h" path="res://example_mod/scenes/vr_layout.gd" id="1_layout"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_hand"]
+albedo_color = Color(0.35, 0.35, 0.4, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_hand"]
+size = Vector3(0.05, 0.05, 0.09)
+
+[sub_resource type="StandardMaterial3D" id="Mat_panel"]
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.35, 0.7, 1, 0.6)
+
+[sub_resource type="QuadMesh" id="Quad_left"]
+material = SubResource("Mat_panel")
+size = Vector2(0.152, 0.24)
+
+[sub_resource type="QuadMesh" id="Quad_right"]
+material = SubResource("Mat_panel")
+size = Vector2(0.188, 0.148)
+
+[sub_resource type="QuadMesh" id="Quad_prompt"]
+material = SubResource("Mat_panel")
+size = Vector2(0.214, 0.11)
+
+[node name="VrLayout" type="Node3D" unique_id=1134511085 node_paths=PackedStringArray("left_panel", "right_panel", "prompt_panel", "pickaxe_aim")]
+script = ExtResource("1_layout")
+left_panel = NodePath("LeftController/LeftPanel")
+right_panel = NodePath("RightController/RightPanel")
+prompt_panel = NodePath("RightController/PromptPanel")
+pickaxe_aim = NodePath("Pickaxe/PickaxeAim")
+
+[node name="LeftController" type="Node3D" parent="." unique_id=160967646]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0, 0)
+
+[node name="Body" type="MeshInstance3D" parent="LeftController" unique_id=1276525820]
+material_override = SubResource("Mat_hand")
+mesh = SubResource("BoxMesh_hand")
+
+[node name="Forward" type="MeshInstance3D" parent="LeftController" unique_id=683581267]
+transform = Transform3D(0.3, 0, 0, 0, 0.3, 0, 0, 0, 0.3, 0, 0, -0.09)
+mesh = SubResource("BoxMesh_hand")
+
+[node name="LeftPanel" type="Node3D" parent="LeftController" unique_id=774231620]
+transform = Transform3D(0.1048464, -0.3151797, -0.94322276, 0.29772738, -0.8950013, 0.33216116, -0.9488759, -0.31564912, -4.1229576e-08, -0.044, 0, 0.03)
+
+[node name="Quad" type="MeshInstance3D" parent="LeftController/LeftPanel" unique_id=1545985720]
+mesh = SubResource("Quad_left")
+
+[node name="RightController" type="Node3D" parent="." unique_id=1228382656]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, 0)
+
+[node name="Body" type="MeshInstance3D" parent="RightController" unique_id=1702754265]
+material_override = SubResource("Mat_hand")
+mesh = SubResource("BoxMesh_hand")
+
+[node name="Forward" type="MeshInstance3D" parent="RightController" unique_id=14070219]
+transform = Transform3D(0.3, 0, 0, 0, 0.3, 0, 0, 0, 0.3, 0, 0, -0.09)
+mesh = SubResource("BoxMesh_hand")
+
+[node name="RightPanel" type="Node3D" parent="RightController" unique_id=1260185771]
+transform = Transform3D(0.105149366, 0.31537366, 0.94312406, -0.29830533, -0.89470506, 0.3324409, 0.948661, -0.31629488, -2.7651378e-08, 0.044178963, 0, 0.029522583)
+
+[node name="Quad" type="MeshInstance3D" parent="RightController/RightPanel" unique_id=20278015]
+mesh = SubResource("Quad_right")
+
+[node name="PromptPanel" type="Node3D" parent="RightController" unique_id=1741125653]
+transform = Transform3D(1, 0, 0, 0, 0.5735765, 0.81915206, 0, -0.81915206, 0.5735765, -0.0728834, 0.11687023, 0.04749602)
+
+[node name="Quad" type="MeshInstance3D" parent="RightController/PromptPanel" unique_id=1124816248]
+mesh = SubResource("Quad_prompt")
+
+[node name="Pickaxe" type="Node3D" parent="." unique_id=1357760315]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+
+[node name="Shaft" type="MeshInstance3D" parent="Pickaxe" unique_id=1581891750]
+transform = Transform3D(0.2, 0, 0, 0, 12, 0, 0, 0, 0.2, 0, 0.3, 0)
+material_override = SubResource("Mat_hand")
+mesh = SubResource("BoxMesh_hand")
+
+[node name="PickaxeAim" type="Node3D" parent="Pickaxe" unique_id=285680070]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0.60025775, 0)
+
+[node name="Direction" type="MeshInstance3D" parent="Pickaxe/PickaxeAim" unique_id=899520831]
+transform = Transform3D(0.2, 0, 0, 0, 0.2, 0, 0, 0, 6, 0, 0, 0.27)
+mesh = SubResource("BoxMesh_hand")

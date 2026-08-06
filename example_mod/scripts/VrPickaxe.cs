@@ -21,6 +21,7 @@ public partial class VrPickaxe : Node3D
 	private bool _leftHeld;
 	private bool _rightHeld;
 	private bool _vanillaAiming;
+	private VrSlotPointer _pointer;
 
 	public bool HeldInLeft { get; private set; }
 
@@ -128,24 +129,19 @@ public partial class VrPickaxe : Node3D
 
 	private void TrackVanilla()
 	{
-		bool showing = _slots != null && GodotObject.IsInstanceValid(_mesh) && _mesh.Visible;
-
-		if (showing == _vanillaAiming)
+		if (!GodotObject.IsInstanceValid(_aim))
 		{
-			return;
-		}
+			Node3D mount = VrSettings.PickaxeAimOnMesh && GodotObject.IsInstanceValid(_mesh)
+				? _mesh
+				: _hands.Left;
 
-		_vanillaAiming = showing;
-
-		if (showing)
-		{
-			_aim = new Node3D
+			if (!GodotObject.IsInstanceValid(mount))
 			{
-				Name = "PickaxeAim",
-				Position = new Vector3(0f, 0f, -0.05f),
-				Rotation = new Vector3(0f, Mathf.Pi, 0f)
-			};
-			_hands.Left.AddChild(_aim);
+				return;
+			}
+
+			_aim = new Node3D { Name = "PickaxeAim" };
+			mount.AddChild(_aim);
 
 			_player.CameraForward = _aim;
 			if (GodotObject.IsInstanceValid(_pickaxe))
@@ -153,30 +149,54 @@ public partial class VrPickaxe : Node3D
 				_pickaxe.Range = VrSettings.PickaxeRange;
 			}
 		}
-		else
-		{
-			if (GodotObject.IsInstanceValid(_aim))
-			{
-				_aim.QueueFree();
-			}
-			_aim = null;
 
-			if (GodotObject.IsInstanceValid(_cameraForward))
-			{
-				_player.CameraForward = _cameraForward;
-			}
+		PlaceAim();
+
+		if (_slots == null || !GodotObject.IsInstanceValid(_mesh) || !_mesh.Visible)
+		{
 			_hands.HideLine(right: false);
 		}
 	}
 
+	public void SetSlotPointer(VrSlotPointer pointer)
+	{
+		_pointer = pointer;
+	}
+
+	private void PlaceAim()
+	{
+		if (!GodotObject.IsInstanceValid(_aim) || _aim.GetParent() is not Node3D parent)
+		{
+			return;
+		}
+
+		Vector3 scale = parent.GlobalBasis.Scale;
+		Vector3 offset = VrSettings.PickaxeAimOffset;
+
+		_aim.Position = new Vector3(
+			Mathf.IsZeroApprox(scale.X) ? offset.X : offset.X / scale.X,
+			Mathf.IsZeroApprox(scale.Y) ? offset.Y : offset.Y / scale.Y,
+			Mathf.IsZeroApprox(scale.Z) ? offset.Z : offset.Z / scale.Z);
+
+		_aim.RotationDegrees = VrSettings.PickaxeAimEuler;
+	}
+
 	private void DrawAimLine()
 	{
-		if (!GodotObject.IsInstanceValid(_aim))
+		if (!GodotObject.IsInstanceValid(_aim)
+			|| (!VrSettings.DoubleHand && (!GodotObject.IsInstanceValid(_mesh) || !_mesh.Visible)))
 		{
 			return;
 		}
 
 		bool right = HeldInRight;
+
+		if (!right && _pointer != null && _pointer.IsPointing)
+		{
+			return;
+		}
+
+		PlaceAim();
 		Vector3 origin = _aim.GlobalPosition;
 		Vector3 forward = _aim.GlobalBasis.Z;
 		float range = VrSettings.PickaxeRange;
@@ -191,7 +211,7 @@ public partial class VrPickaxe : Node3D
 		Godot.Collections.Dictionary hit = _aim.GetWorld3D().DirectSpaceState.IntersectRay(query);
 		Vector3 end = hit.Count > 0 ? (Vector3)hit["position"] : query.To;
 
-		_hands.SetLine(right, end);
+		_hands.SetLine(right, origin, end);
 	}
 
 	private void Grab(bool right)

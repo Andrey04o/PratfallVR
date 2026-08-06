@@ -112,13 +112,13 @@ with the following functions:
 ```csharp
 public static class ModEntry
 {
-    public static void ModInit()
-    {
-    }
+	public static void ModInit()
+	{
+	}
 
-    public static void ModDestroy()
-    {
-    }
+	public static void ModDestroy()
+	{
+	}
 }
 ```
 

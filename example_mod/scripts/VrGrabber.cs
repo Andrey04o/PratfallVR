@@ -157,7 +157,7 @@ public partial class VrGrabber : Node3D
 		interactable.TriggerOnDropped(_player.InteractableHolderComponent, thrown);
 		_worldRoot = null;
 
-		if (!thrown)
+		if (!thrown && VrSettings.DefuseGentleDrops)
 		{
 			interactable.Entity?.ExplosionComponent?.StopDetonation();
 		}

@@ -18,6 +18,7 @@ public partial class VrGrab : Node3D
 	private readonly Area3D[] _areas = new Area3D[2];
 	private readonly Node3D[] _anchors = new Node3D[2];
 	private readonly bool[] _held = new bool[2];
+	private readonly bool[] _latched = new bool[2];
 	private readonly bool[] _primaryHeld = new bool[2];
 	private readonly float[] _primaryDuration = new float[2];
 
@@ -224,6 +225,7 @@ public partial class VrGrab : Node3D
 				{
 					_interactionView?.SetHand(right);
 				}
+				_latched[i] = false;
 				blocked = Press(right);
 			}
 			else if (!grip && _held[i])
@@ -236,7 +238,12 @@ public partial class VrGrab : Node3D
 				bool full = HeldBy(right) != null || HoldsPickaxe(right);
 				blocked = grip && full;
 
-				if (grip && VrSettings.AutoGrab && !full && !InTrigger(right))
+				if (full)
+				{
+					_latched[i] = true;
+				}
+
+				if (grip && VrSettings.AutoGrab && !full && !_latched[i] && !InTrigger(right))
 				{
 					blocked = Press(right);
 				}
@@ -371,7 +378,7 @@ public partial class VrGrab : Node3D
 
 	private void Settle(InteractableComponent interactable, bool thrown)
 	{
-		if (thrown || !GodotObject.IsInstanceValid(interactable))
+		if (thrown || !VrSettings.DefuseGentleDrops || !GodotObject.IsInstanceValid(interactable))
 		{
 			return;
 		}
@@ -613,7 +620,10 @@ public partial class VrGrab : Node3D
 		Area3D area = _areas[Index(right)];
 		if (!VrSettings.DoubleHand)
 		{
-			_hands.HideLine(right);
+			if (_pointer == null || !_pointer.IsPointing)
+			{
+				_hands.HideLine(right);
+			}
 			return;
 		}
 

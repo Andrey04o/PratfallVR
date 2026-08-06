@@ -27,7 +27,19 @@ public partial class VrHands : Node3D
 	private MeshInstance3D _rightLaser;
 	private Sprite3D _reticle;
 
+	private readonly List<Node3D> _models = new List<Node3D>();
 	private readonly HashSet<string> _seenButtons = new HashSet<string>();
+
+	public void SetModelsVisible(bool visible)
+	{
+		foreach (Node3D model in _models)
+		{
+			if (GodotObject.IsInstanceValid(model))
+			{
+				model.Visible = visible;
+			}
+		}
+	}
 	private bool _rightHeld;
 	private bool _leftHeld;
 	private bool _rightJustPressed;
@@ -80,6 +92,7 @@ public partial class VrHands : Node3D
 			if (model != null)
 			{
 				controller.AddChild(model);
+				_models.Add(model);
 			}
 		}
 
@@ -138,6 +151,8 @@ public partial class VrHands : Node3D
 
 	public override void _Process(double delta)
 	{
+		SetModelsVisible(!VrSettings.HideControllers || VrUi.IsMenuMode());
+
 		bool rightHeld = IsClickHeld(_rightAim);
 		_rightJustPressed = rightHeld && !_rightHeld;
 		_rightJustReleased = !rightHeld && _rightHeld;
@@ -193,10 +208,17 @@ public partial class VrHands : Node3D
 
 	public void SetLine(bool right, Vector3 target)
 	{
+		XRController3D aim = right ? _rightAim : _leftAim;
+		SetLine(right, aim.GlobalPosition, target);
+	}
+
+	public void SetLine(bool right, Vector3 start, Vector3 target)
+	{
 		MeshInstance3D laser = right ? _rightLaser : _leftLaser;
 		XRController3D aim = right ? _rightAim : _leftAim;
 
-		Vector3 local = aim.ToLocal(target);
+		Vector3 origin = aim.ToLocal(start);
+		Vector3 local = aim.ToLocal(target) - origin;
 		float length = local.Length();
 
 		if (length < 0.01f)
@@ -209,7 +231,7 @@ public partial class VrHands : Node3D
 		Vector3 up = Mathf.Abs(direction.Dot(Vector3.Up)) > 0.99f ? Vector3.Right : Vector3.Up;
 		Basis basis = Basis.LookingAt(direction, up) * Basis.FromEuler(new Vector3(-Mathf.Pi / 2f, 0f, 0f));
 
-		laser.Transform = new Transform3D(basis.ScaledLocal(new Vector3(1f, length, 1f)), local * 0.5f);
+		laser.Transform = new Transform3D(basis.ScaledLocal(new Vector3(1f, length, 1f)), origin + local * 0.5f);
 		laser.Visible = true;
 	}
 
@@ -226,6 +248,17 @@ public partial class VrHands : Node3D
 			oriented.Scaled(Vector3.One * scale),
 			position + oriented.Z * ReticlePadding);
 		_reticle.Visible = true;
+	}
+
+	public void SetLineColor(Color color)
+	{
+		foreach (MeshInstance3D laser in new[] { _leftLaser, _rightLaser })
+		{
+			if (GodotObject.IsInstanceValid(laser) && laser.MaterialOverride is StandardMaterial3D material)
+			{
+				material.AlbedoColor = new Color(color.R, color.G, color.B, VrSettings.LineAlpha);
+			}
+		}
 	}
 
 	public void HideReticle()

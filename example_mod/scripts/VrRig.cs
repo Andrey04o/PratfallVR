@@ -50,7 +50,9 @@ public partial class VrRig : Node3D
 	private bool _rangeUpHeld;
 	private bool _modeHeld;
 	private bool _rollHeld;
-	private int _rollLog;
+	private bool _panelsHeld;
+	private bool _aimHeld;
+	private SpectatorCamera _spectator;
 	private bool _calibrateLeftHeld;
 	private bool _calibrateRightHeld;
 	private bool _mirrorHeld;
@@ -124,21 +126,23 @@ public partial class VrRig : Node3D
 	private void CreateHandUi()
 	{
 		_leftUi = new VrHandUi { Name = "VrLeftUi" };
-		_leftUi.Setup(_camera, new Vector2I(640, 1010), new Vector3(0f, 0.03f, 0.02f), new Vector3(-55f, 0f, 0f));
+		VrSettings.LoadPanels();
+
+		_leftUi.Setup(_camera, new Vector2I(640, 1010), VrSettings.LeftPanelOffset, VrSettings.LeftPanelEuler);
 		_leftUi.Add("HitPointsBarBox", new Vector2(0f, 0f));
 		_leftUi.Add("ToolsContainer", new Vector2(130f, 355f));
 		_hands.Left.AddChild(_leftUi);
 
 		_rightUi = new VrHandUi { Name = "VrRightUi" };
-		_rightUi.Setup(_camera, new Vector2I(790, 620), new Vector3(0f, 0.03f, -0.01f), new Vector3(-55f, 0f, 0f));
+		_rightUi.Setup(_camera, new Vector2I(790, 620), VrSettings.RightPanelOffset, VrSettings.RightPanelEuler);
 		_rightUi.Add("GoldCoinsBox", new Vector2(195f, 0f));
 		_rightUi.Add("InventorySlots", new Vector2(13f, 140f));
 		_rightUi.Add(hud => hud.PrimaryActionProgressBar, new Vector2(300f, 330f));
-		_rightUi.Add(_ => ButtonPrompBarController.Instance?.BoxContainer, new Vector2(20f, 380f));
 		_hands.Right.AddChild(_rightUi);
 
 		_promptUi = new VrHandUi { Name = "VrPromptUi" };
-		_promptUi.Setup(_camera, new Vector2I(900, 340), VrSettings.PromptOffset, VrSettings.PromptEuler);
+		_promptUi.Setup(_camera, new Vector2I(900, 460), VrSettings.PromptOffset, VrSettings.PromptEuler);
+		_promptUi.Add(_ => ButtonPrompBarController.Instance?.BoxContainer, new Vector2(120f, 320f));
 		_promptUi.Add(hud => hud.InteractionPanel, new Vector2(120f, 20f));
 		_promptUi.Add(hud => hud.InteractionButtonPrompt, new Vector2(120f, 120f));
 		_promptUi.Add(hud => hud.InteractionDetailPanel, new Vector2(120f, 220f));
@@ -152,6 +156,7 @@ public partial class VrRig : Node3D
 		_slots.Setup(_hands, _rightUi, _input);
 		AddChild(_slots);
 		_grab.SetSlotPointer(_slots);
+		_pickaxe.SetSlotPointer(_slots);
 	}
 
 	public override void _ExitTree()
@@ -171,6 +176,11 @@ public partial class VrRig : Node3D
 
 	public override void _PhysicsProcess(double delta)
 	{
+		if (UpdateSpectator())
+		{
+			return;
+		}
+
 		ApplyTurnInput(delta);
 
 		if (!IsBound())
@@ -498,9 +508,73 @@ public partial class VrRig : Node3D
 			_panelButtons.Bind(_player);
 		}
 
+		if (VrSettings.LineUsesSkinColor)
+		{
+			_hands.SetLineColor(_player.GetColor());
+			_player.OnPlayerColorChanged += OnPlayerColorChanged;
+		}
+
 		AttachHandIk();
 
 		GD.Print("[PratfallVR] rig attached to player body");
+	}
+
+	private bool UpdateSpectator()
+	{
+		SpectatorCamera camera = GodotObject.IsInstanceValid(_player)
+			? _player.PlayerSpectateOnDeathComponent?.SpectatorCamera
+			: null;
+
+		if (!GodotObject.IsInstanceValid(camera))
+		{
+			if (_spectator != null)
+			{
+				_spectator = null;
+				ShowBody(false);
+				_headReference = 0f;
+				_calibrated = false;
+				Attach();
+				GD.Print("[PratfallVR] left spectator mode");
+			}
+			return false;
+		}
+
+		if (_spectator != camera)
+		{
+			_spectator = camera;
+			Detach();
+			ShowBody(true);
+			GD.Print("[PratfallVR] entered spectator mode");
+		}
+
+		Node3D eye = GodotObject.IsInstanceValid(camera.Camera) ? camera.Camera : camera;
+		if (!GodotObject.IsInstanceValid(eye) || !GodotObject.IsInstanceValid(_origin) || !_origin.IsInsideTree())
+		{
+			return true;
+		}
+
+		Transform3D target = eye.GlobalTransform;
+		Vector3 forward = -target.Basis.Z;
+		Basis yaw = Basis.FromEuler(new Vector3(0f, Mathf.Atan2(-forward.X, -forward.Z), 0f), EulerOrder.Yxz);
+
+		_origin.GlobalTransform = new Transform3D(yaw, target.Origin - yaw * _camera.Position);
+		return true;
+	}
+
+	private void ShowBody(bool spectating)
+	{
+		if (GodotObject.IsInstanceValid(_player))
+		{
+			_player.SetNodesHiddenLocally(!spectating);
+		}
+	}
+
+	private void OnPlayerColorChanged(Color color)
+	{
+		if (GodotObject.IsInstanceValid(_hands))
+		{
+			_hands.SetLineColor(color);
+		}
 	}
 
 	private void AttachHandIk()
@@ -578,6 +652,7 @@ public partial class VrRig : Node3D
 		if (GodotObject.IsInstanceValid(_player))
 		{
 			_player.TreeExiting -= Detach;
+			_player.OnPlayerColorChanged -= OnPlayerColorChanged;
 		}
 
 		if (GodotObject.IsInstanceValid(_origin) && _origin.IsInsideTree())
@@ -666,6 +741,27 @@ public partial class VrRig : Node3D
 			GD.Print($"[PratfallVR] grip grabbing {(VrSettings.Grab ? "on" : "off")}");
 		}
 		_grabToggleHeld = grab;
+
+		bool aim = Input.IsPhysicalKeyPressed(Key.F5);
+		if (aim && !_aimHeld)
+		{
+			VrSettings.PickaxeAimEuler = new Vector3(
+				VrSettings.PickaxeAimEuler.X,
+				Mathf.Wrap(VrSettings.PickaxeAimEuler.Y + 90f, 0f, 360f),
+				VrSettings.PickaxeAimEuler.Z);
+			GD.Print($"[PratfallVR] pickaxe aim euler {VrSettings.PickaxeAimEuler} (F5 to rotate)");
+		}
+		_aimHeld = aim;
+
+		bool panels = Input.IsPhysicalKeyPressed(Key.F4);
+		if (panels && !_panelsHeld)
+		{
+			VrSettings.ReloadPanels();
+			_leftUi?.SetPlacement(VrSettings.LeftPanelOffset, VrSettings.LeftPanelEuler);
+			_rightUi?.SetPlacement(VrSettings.RightPanelOffset, VrSettings.RightPanelEuler);
+			_promptUi?.SetPlacement(VrSettings.PromptOffset, VrSettings.PromptEuler);
+		}
+		_panelsHeld = panels;
 
 		bool roll = Input.IsPhysicalKeyPressed(Key.F3);
 		if (roll && !_rollHeld)
