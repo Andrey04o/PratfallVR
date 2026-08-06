@@ -152,7 +152,8 @@ public partial class VrPickaxe : Node3D
 
 		PlaceAim();
 
-		if (_slots == null || !GodotObject.IsInstanceValid(_mesh) || !_mesh.Visible)
+		bool stowed = _slots == null || !GodotObject.IsInstanceValid(_mesh) || !_mesh.Visible;
+		if (stowed && (_pointer == null || !_pointer.IsPointing))
 		{
 			_hands.HideLine(right: false);
 		}

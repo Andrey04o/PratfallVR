@@ -42,6 +42,10 @@ void fragment() {
 	private Vector2 _lastPointer = Vector2.Zero;
 	private float _yaw;
 	private bool _yawSet;
+	private Camera3D _flatCamera;
+	private int _search;
+
+	private const int SearchInterval = 30;
 	private bool _menuMode;
 	private bool _initialised;
 	private int _frame;
@@ -381,6 +385,47 @@ void fragment() {
 		return InputManager.IsCursorVisible || !GodotObject.IsInstanceValid(Player.LocalPlayer);
 	}
 
+	private Camera3D FindFlatCamera()
+	{
+		if (GodotObject.IsInstanceValid(Player.LocalPlayer))
+		{
+			_flatCamera = null;
+			return null;
+		}
+
+		if (GodotObject.IsInstanceValid(_flatCamera))
+		{
+			return _flatCamera;
+		}
+
+		if (++_search % SearchInterval != 0)
+		{
+			return null;
+		}
+
+		_flatCamera = FindCamera(GetTree().Root);
+		return _flatCamera;
+	}
+
+	private Camera3D FindCamera(Node node)
+	{
+		if (node is Camera3D camera && camera != _camera && camera is not XRCamera3D)
+		{
+			return camera;
+		}
+
+		foreach (Node child in node.GetChildren())
+		{
+			Camera3D found = FindCamera(child);
+			if (found != null)
+			{
+				return found;
+			}
+		}
+
+		return null;
+	}
+
 	public void RefreshPlacement()
 	{
 		if (!GodotObject.IsInstanceValid(_camera) || !GodotObject.IsInstanceValid(_surface))
@@ -408,6 +453,14 @@ void fragment() {
 
 	private void PlaceMenu(float distance)
 	{
+		Camera3D flat = FindFlatCamera();
+		if (GodotObject.IsInstanceValid(flat))
+		{
+			Basis anchor = flat.GlobalBasis.Orthonormalized();
+			_surface.GlobalTransform = new Transform3D(anchor, flat.GlobalPosition - anchor.Z * distance);
+			return;
+		}
+
 		float headYaw = _camera.GlobalBasis.Orthonormalized().GetEuler(EulerOrder.Yxz).Y;
 		if (!_yawSet || Mathf.Abs(Mathf.AngleDifference(_yaw, headYaw)) > Mathf.DegToRad(RecenterDegrees))
 		{

@@ -19,6 +19,8 @@ public partial class VrRig : Node3D
 	private VrFlare _flare;
 	private VrPanelButtons _panelButtons;
 	private VrHandUi _promptUi;
+	private VrPing _ping;
+	private VrMenuDog _menuDog;
 	private VrHandUi _leftUi;
 	private VrHandUi _rightUi;
 	private VrSlotPointer _slots;
@@ -52,7 +54,7 @@ public partial class VrRig : Node3D
 	private bool _rollHeld;
 	private bool _panelsHeld;
 	private bool _aimHeld;
-	private SpectatorCamera _spectator;
+	private Node3D _spectator;
 	private bool _calibrateLeftHeld;
 	private bool _calibrateRightHeld;
 	private bool _mirrorHeld;
@@ -110,6 +112,14 @@ public partial class VrRig : Node3D
 		_flare = new VrFlare { Name = "VrFlare" };
 		_flare.Setup(_hands, _input, _triggers, _grab);
 		AddChild(_flare);
+
+		_ping = new VrPing { Name = "VrPing" };
+		_ping.Setup(_hands);
+		AddChild(_ping);
+
+		_menuDog = new VrMenuDog { Name = "VrMenuDog" };
+		_menuDog.Setup(_hands);
+		AddChild(_menuDog);
 
 		CreateHandUi();
 
@@ -508,6 +518,11 @@ public partial class VrRig : Node3D
 			_panelButtons.Bind(_player);
 		}
 
+		if (GodotObject.IsInstanceValid(_ping))
+		{
+			_ping.Bind(_player);
+		}
+
 		if (VrSettings.LineUsesSkinColor)
 		{
 			_hands.SetLineColor(_player.GetColor());
@@ -519,11 +534,52 @@ public partial class VrRig : Node3D
 		GD.Print("[PratfallVR] rig attached to player body");
 	}
 
+	private Node3D DetachedEye()
+	{
+		CharacterEditorUIController editor = CharacterEditorUIController.Instance;
+		if (GodotObject.IsInstanceValid(editor) && editor.IsVisible())
+		{
+			CharacterEditorCamera found = FindEditorCamera(_player);
+			if (GodotObject.IsInstanceValid(found))
+			{
+				return GodotObject.IsInstanceValid(found.Camera) ? found.Camera : found;
+			}
+
+			Camera3D active = GetViewport().GetCamera3D();
+			if (GodotObject.IsInstanceValid(active) && active != _camera)
+			{
+				return active;
+			}
+		}
+
+		return null;
+	}
+
+	private static CharacterEditorCamera FindEditorCamera(Node node)
+	{
+		if (!GodotObject.IsInstanceValid(node))
+		{
+			return null;
+		}
+
+		foreach (Node child in node.GetChildren())
+		{
+			if (child is CharacterEditorCamera editor)
+			{
+				return editor;
+			}
+		}
+
+		return null;
+	}
+
 	private bool UpdateSpectator()
 	{
-		SpectatorCamera camera = GodotObject.IsInstanceValid(_player)
+		Node3D camera = GodotObject.IsInstanceValid(_player)
 			? _player.PlayerSpectateOnDeathComponent?.SpectatorCamera
 			: null;
+
+		camera ??= DetachedEye();
 
 		if (!GodotObject.IsInstanceValid(camera))
 		{
@@ -547,7 +603,10 @@ public partial class VrRig : Node3D
 			GD.Print("[PratfallVR] entered spectator mode");
 		}
 
-		Node3D eye = GodotObject.IsInstanceValid(camera.Camera) ? camera.Camera : camera;
+		Node3D eye = camera is SpectatorCamera spectator && GodotObject.IsInstanceValid(spectator.Camera)
+			? spectator.Camera
+			: camera;
+
 		if (!GodotObject.IsInstanceValid(eye) || !GodotObject.IsInstanceValid(_origin) || !_origin.IsInsideTree())
 		{
 			return true;
@@ -647,6 +706,11 @@ public partial class VrRig : Node3D
 		if (GodotObject.IsInstanceValid(_panelButtons))
 		{
 			_panelButtons.Unbind();
+		}
+
+		if (GodotObject.IsInstanceValid(_ping))
+		{
+			_ping.Unbind();
 		}
 
 		if (GodotObject.IsInstanceValid(_player))
