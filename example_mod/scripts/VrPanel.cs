@@ -8,15 +8,14 @@ public partial class VrPanel : Control
 	private const string ItchUrl = "https://andrey04o.itch.io/";
 	private const string PeakUrl = "https://github.com/Andrey04o/PeakVR";
 
-	private const int CalibrationTab = 4;
-
 	private static readonly Color Dim = new Color(0.72f, 0.72f, 0.74f);
 	private static readonly Color Hint = new Color(1f, 0.85f, 0.3f);
 	private static readonly Color Good = new Color(0.4f, 1f, 0.5f);
 	private static readonly Vector2 CardSize = new Vector2(1780f, 1960f);
 	private static readonly Vector2 PageSize = new Vector2(0f, 1560f);
 
-	private readonly Control[] _pages = new Control[5];
+	private readonly System.Collections.Generic.List<Control> _pages = new System.Collections.Generic.List<Control>();
+	private int _calibrationTab;
 	private TabBar _tabs;
 	private Label _readout;
 	private Label _current;
@@ -66,11 +65,18 @@ public partial class VrPanel : Control
 		body.SizeFlagsVertical = SizeFlags.ExpandFill;
 		column.AddChild(body);
 
-		_pages[0] = BuildAbout();
-		_pages[1] = BuildSettings();
-		_pages[2] = BuildComfort();
-		_pages[3] = BuildGraphics();
-		_pages[4] = BuildCalibration();
+		AddPage("About", BuildAbout());
+		AddPage("VR Settings", BuildSettings());
+		AddPage("Comfort", BuildComfort());
+		AddPage("VR Graphics", BuildGraphics());
+
+		_calibrationTab = _pages.Count;
+		AddPage("Calibration", BuildCalibration());
+
+		if (VrModConfig.Available)
+		{
+			AddPage("Special", BuildSpecial());
+		}
 
 		foreach (Control page in _pages)
 		{
@@ -154,20 +160,21 @@ public partial class VrPanel : Control
 
 		_tabs.Visible = true;
 		_tabs.AddThemeFontSizeOverride("font_size", 52);
-		_tabs.AddTab("About");
-		_tabs.AddTab("VR Settings");
-		_tabs.AddTab("Comfort");
-		_tabs.AddTab("VR Graphics");
-		_tabs.AddTab("Calibration");
-		_tabs.CurrentTab = 0;
 		_tabs.TabChanged += index => Show((int)index);
 
 		parent.AddChild(_tabs);
 	}
 
+	private void AddPage(string title, Control page)
+	{
+		_pages.Add(page);
+		_tabs.AddTab(title);
+		_tabs.CurrentTab = 0;
+	}
+
 	private void Show(int index)
 	{
-		for (int i = 0; i < _pages.Length; i++)
+		for (int i = 0; i < _pages.Count; i++)
 		{
 			if (GodotObject.IsInstanceValid(_pages[i]))
 			{
@@ -189,7 +196,7 @@ public partial class VrPanel : Control
 		if (!VrSmokeTest.Active)
 		{
 			AddLabel(page,
-				"To play in VR, add   --xr-mode on   to the game's launch options.",
+				"To play in VR, add \"--xr-mode on\" to the game's launch options.",
 				44, Hint);
 		}
 
@@ -200,9 +207,14 @@ public partial class VrPanel : Control
 		AddLabel(page, "Links open in your desktop web browser.", 38, Dim);
 
 		AddLabel(page, "Used Assets", 50, Colors.White);
-		AddLabel(page, "VR controller FBX model — Unity VR Template", 36, Dim);
-		AddLabel(page, "Input Prompts (1.5A) — created/distributed by Kenney (www.kenney.nl)", 36, Dim);
-		AddLabel(page, "License: Creative Commons Zero (CC0)", 36, Dim);
+
+		VBoxContainer credits = new VBoxContainer();
+		credits.AddThemeConstantOverride("separation", 2);
+		page.AddChild(credits);
+
+		AddLabel(credits, "VR controller FBX model — Unity VR Template", 36, Dim);
+		AddLabel(credits, "Input Prompts (1.5A) — created/distributed by Kenney (www.kenney.nl)", 36, Dim);
+		AddLabel(credits, "License: Creative Commons Zero (CC0)", 36, Dim);
 
 		return page;
 	}
@@ -364,6 +376,26 @@ public partial class VrPanel : Control
 		cell.AddChild(slider);
 	}
 
+	private Control BuildSpecial()
+	{
+		VBoxContainer page = new VBoxContainer();
+		page.AddThemeConstantOverride("separation", 24);
+		page.Alignment = BoxContainer.AlignmentMode.Center;
+
+		AddLabel(page, "Universal Mod Config Menu", 56, Colors.White);
+		AddLabel(page, "Detected. Every mod that supports it shares one settings page.", 38, Dim);
+
+		AddAction(page, "Open the mod config menu", () =>
+		{
+			if (VrModConfig.Open())
+			{
+				Visible = false;
+			}
+		});
+
+		return page;
+	}
+
 	private Control BuildCalibration()
 	{
 		VBoxContainer page = new VBoxContainer();
@@ -410,7 +442,7 @@ public partial class VrPanel : Control
 
 	public override void _Process(double delta)
 	{
-		if (!Visible || _tabs == null || _tabs.CurrentTab != CalibrationTab)
+		if (!Visible || _tabs == null || _tabs.CurrentTab != _calibrationTab)
 		{
 			_gripsHeld = false;
 			return;
@@ -452,7 +484,8 @@ public partial class VrPanel : Control
 	private static void AddAction(Control parent, string text, System.Action pressed)
 	{
 		Button button = new Button { Text = text };
-		button.CustomMinimumSize = new Vector2(560f, 124f);
+		button.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+		button.CustomMinimumSize = new Vector2(760f, 124f);
 		button.AddThemeFontSizeOverride("font_size", 46);
 		button.Pressed += pressed;
 		parent.AddChild(button);
