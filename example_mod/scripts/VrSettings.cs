@@ -55,6 +55,9 @@ public static class VrSettings
 	public static int PickaxeRange = 5;
 	public static int PickaxeRangeStep = 1;
 	public static bool PickaxeAimOnMesh = true;
+	public static bool PickaxeLine = false;
+	public static float PickaxeReticleScale = 0.03f;
+	public static float PickaxeReticlePadding = 0.02f;
 	public static Vector3 PickaxeAimOffset = new Vector3(0f, 0.60025775f, 0f);
 	public static Vector3 PickaxeAimEuler = new Vector3(0f, 90f, 0f);
 	public static float GripThreshold = 0.6f;

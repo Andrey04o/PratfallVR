@@ -202,11 +202,12 @@ public partial class VrRig : Node3D
 		_hands.Left.AddChild(_leftUi);
 
 		_rightUi = new VrHandUi { Name = "VrRightUi" };
-		_rightUi.Setup(_camera, new Vector2I(790, 620), VrSettings.RightPanelOffset, VrSettings.RightPanelEuler);
+		_rightUi.Setup(_camera, new Vector2I(1090, 620), VrSettings.RightPanelOffset, VrSettings.RightPanelEuler);
 		_rightUi.Add("GoldCoinsBox", new Vector2(195f, 0f));
 		_rightUi.Add("InventorySlots", new Vector2(13f, 140f));
 		_rightUi.Add(hud => hud.PrimaryActionProgressBar, new Vector2(300f, 330f));
-		_rightUi.Add(_ => DepthMeterUIController.Instance?.Parent, new Vector2(570f, 60f));
+		_rightUi.Add(_ => DepthMeterUIController.Instance?.Parent, new Vector2(790f, 20f));
+		_rightUi.Add(hud => hud.ModeIcon, new Vector2(914f, 530f));
 		_hands.Right.AddChild(_rightUi);
 
 		_promptUi = new VrHandUi { Name = "VrPromptUi" };

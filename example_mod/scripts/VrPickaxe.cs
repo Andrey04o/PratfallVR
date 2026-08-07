@@ -73,6 +73,11 @@ public partial class VrPickaxe : Node3D
 			Release();
 		}
 
+		if (GodotObject.IsInstanceValid(_hands))
+		{
+			_hands.HideAimReticle();
+		}
+
 		if (GodotObject.IsInstanceValid(_pickaxe))
 		{
 			_pickaxe.ProcessMode = ProcessModeEnum.Inherit;
@@ -88,6 +93,7 @@ public partial class VrPickaxe : Node3D
 	{
 		if (!GodotObject.IsInstanceValid(_player) || _input == null || _triggers == null || VrUi.IsMenuMode())
 		{
+			_hands.HideAimReticle();
 			return;
 		}
 
@@ -124,7 +130,7 @@ public partial class VrPickaxe : Node3D
 		_leftHeld = left;
 		_rightHeld = right;
 
-		DrawAimLine();
+		UpdateAim();
 	}
 
 	private void TrackVanilla()
@@ -182,11 +188,12 @@ public partial class VrPickaxe : Node3D
 		_aim.RotationDegrees = VrSettings.PickaxeAimEuler;
 	}
 
-	private void DrawAimLine()
+	private void UpdateAim()
 	{
 		if (!GodotObject.IsInstanceValid(_aim)
 			|| (!VrSettings.DoubleHand && (!GodotObject.IsInstanceValid(_mesh) || !_mesh.Visible)))
 		{
+			_hands.HideAimReticle();
 			return;
 		}
 
@@ -194,6 +201,7 @@ public partial class VrPickaxe : Node3D
 
 		if (!right && _pointer != null && _pointer.IsPointing)
 		{
+			_hands.HideAimReticle();
 			return;
 		}
 
@@ -210,9 +218,26 @@ public partial class VrPickaxe : Node3D
 		};
 
 		Godot.Collections.Dictionary hit = _aim.GetWorld3D().DirectSpaceState.IntersectRay(query);
-		Vector3 end = hit.Count > 0 ? (Vector3)hit["position"] : query.To;
+		bool struck = hit.Count > 0;
+		Vector3 end = struck ? (Vector3)hit["position"] : query.To;
 
-		_hands.SetLine(right, origin, end);
+		if (VrSettings.PickaxeLine)
+		{
+			_hands.SetLine(right, origin, end);
+		}
+		else
+		{
+			_hands.HideLine(right);
+		}
+
+		if (struck)
+		{
+			_hands.ShowAimReticle(end, (Vector3)hit["normal"], origin.DistanceTo(end));
+		}
+		else
+		{
+			_hands.HideAimReticle();
+		}
 	}
 
 	private void Grab(bool right)

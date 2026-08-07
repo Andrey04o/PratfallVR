@@ -208,6 +208,7 @@ public partial class VrPanel : Control
 		AddToggle(page, "Hide crosshair", VrSettings.HideCrosshair, value => VrSettings.HideCrosshair = value);
 		AddToggle(page, "Quest button glyphs", VrSettings.VrGlyphs, value => VrSettings.VrGlyphs = value);
 		AddToggle(page, "Interaction lines", VrSettings.Grab, value => VrSettings.Grab = value);
+		AddToggle(page, "Pickaxe aim line", VrSettings.PickaxeLine, value => VrSettings.PickaxeLine = value);
 
 		if (VrSettings.ShowDoubleHandOption)
 		{

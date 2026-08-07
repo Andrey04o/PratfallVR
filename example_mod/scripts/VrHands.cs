@@ -26,6 +26,7 @@ public partial class VrHands : Node3D
 	private MeshInstance3D _leftLaser;
 	private MeshInstance3D _rightLaser;
 	private Sprite3D _reticle;
+	private Sprite3D _aimReticle;
 
 	private readonly List<Node3D> _models = new List<Node3D>();
 	private readonly HashSet<string> _seenButtons = new HashSet<string>();
@@ -74,6 +75,7 @@ public partial class VrHands : Node3D
 		_leftLaser = CreateLaser("LeftLaser", _leftAim);
 		_rightLaser = CreateLaser("RightLaser", _rightAim);
 		CreateReticle();
+		_aimReticle = CreateSprite("PickaxeReticle", "reticle_pickaxe.png");
 	}
 
 	private XRController3D CreateController(string name, string tracker, string pose, bool withModel)
@@ -130,10 +132,15 @@ public partial class VrHands : Node3D
 
 	private void CreateReticle()
 	{
-		Texture2D texture = VrAssets.LoadTexture("reticle.png");
-		_reticle = new Sprite3D
+		_reticle = CreateSprite("Reticle", "reticle.png");
+	}
+
+	private Sprite3D CreateSprite(string name, string fileName)
+	{
+		Texture2D texture = VrAssets.LoadTexture(fileName);
+		Sprite3D sprite = new Sprite3D
 		{
-			Name = "Reticle",
+			Name = name,
 			Texture = texture,
 			Billboard = BaseMaterial3D.BillboardModeEnum.Disabled,
 			NoDepthTest = true,
@@ -144,9 +151,10 @@ public partial class VrHands : Node3D
 		};
 
 		int height = texture != null ? texture.GetHeight() : 0;
-		_reticle.PixelSize = 1f / Mathf.Max(height, 1);
+		sprite.PixelSize = 1f / Mathf.Max(height, 1);
 
-		AddChild(_reticle);
+		AddChild(sprite);
+		return sprite;
 	}
 
 	public override void _Process(double delta)
@@ -264,6 +272,34 @@ public partial class VrHands : Node3D
 	public void HideReticle()
 	{
 		_reticle.Visible = false;
+	}
+
+	public void ShowAimReticle(Vector3 position, Vector3 normal, float distance)
+	{
+		if (!GodotObject.IsInstanceValid(_aimReticle) || _aimReticle.Texture == null)
+		{
+			return;
+		}
+
+		Camera3D camera = GetViewport()?.GetCamera3D();
+		Basis facing = GodotObject.IsInstanceValid(camera)
+			? camera.GlobalBasis.Orthonormalized()
+			: Basis.Identity;
+
+		float scale = VrSettings.PickaxeReticleScale * Mathf.Max(distance, 0.1f);
+
+		_aimReticle.GlobalTransform = new Transform3D(
+			facing.Scaled(Vector3.One * scale),
+			position + normal * VrSettings.PickaxeReticlePadding);
+		_aimReticle.Visible = true;
+	}
+
+	public void HideAimReticle()
+	{
+		if (GodotObject.IsInstanceValid(_aimReticle))
+		{
+			_aimReticle.Visible = false;
+		}
 	}
 
 	public void HidePointer()
