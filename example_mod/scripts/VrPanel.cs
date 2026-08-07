@@ -8,7 +8,7 @@ public partial class VrPanel : Control
 	private const string ItchUrl = "https://andrey04o.itch.io/";
 	private const string PeakUrl = "https://github.com/Andrey04o/PeakVR";
 
-	private const int CalibrationTab = 2;
+	private const int CalibrationTab = 3;
 
 	private static readonly Color Dim = new Color(0.72f, 0.72f, 0.74f);
 	private static readonly Color Hint = new Color(1f, 0.85f, 0.3f);
@@ -16,7 +16,7 @@ public partial class VrPanel : Control
 	private static readonly Vector2 CardSize = new Vector2(1780f, 1960f);
 	private static readonly Vector2 PageSize = new Vector2(0f, 1560f);
 
-	private readonly Control[] _pages = new Control[3];
+	private readonly Control[] _pages = new Control[4];
 	private TabBar _tabs;
 	private Label _readout;
 	private Label _current;
@@ -68,7 +68,8 @@ public partial class VrPanel : Control
 
 		_pages[0] = BuildAbout();
 		_pages[1] = BuildSettings();
-		_pages[2] = BuildCalibration();
+		_pages[2] = BuildComfort();
+		_pages[3] = BuildCalibration();
 
 		foreach (Control page in _pages)
 		{
@@ -154,6 +155,7 @@ public partial class VrPanel : Control
 		_tabs.AddThemeFontSizeOverride("font_size", 52);
 		_tabs.AddTab("About");
 		_tabs.AddTab("VR Settings");
+		_tabs.AddTab("Comfort");
 		_tabs.AddTab("Calibration");
 		_tabs.CurrentTab = 0;
 		_tabs.TabChanged += index => Show((int)index);
@@ -205,27 +207,11 @@ public partial class VrPanel : Control
 		grid.AddThemeConstantOverride("v_separation", 18);
 		page.AddChild(grid);
 
-		AddToggle(grid, "Smooth turning", VrSettings.SmoothTurn, value => VrSettings.SmoothTurn = value);
-		AddToggle(grid, "Comfort vignette", VrSettings.Tunneling, value => VrSettings.Tunneling = value);
-
-		AddSlider(grid, "Turn speed", VrSettings.SmoothTurnSpeed, 45f, 240f, 5f, "{0:0} °/s",
-			value => VrSettings.SmoothTurnSpeed = value);
-		AddSlider(grid, "Snap turn angle", VrSettings.SnapTurnAngle, 15f, 90f, 5f, "{0:0}°",
-			value => VrSettings.SnapTurnAngle = value);
-		AddSlider(grid, "Vignette strength", VrSettings.TunnelingStrength, 0.1f, 1f, 0.05f, "{0:0.00}",
-			value => VrSettings.TunnelingStrength = value);
-		AddSlider(grid, "Vignette speed", VrSettings.TunnelingSpeed, 0.5f, 6f, 0.1f, "{0:0.0} m/s",
-			value => VrSettings.TunnelingSpeed = value);
-
-		AddToggle(grid, "Camera roll on ragdoll", VrSettings.CameraRoll, value => VrSettings.CameraRoll = value);
-		AddToggle(grid, "Head tilts with headset", VrSettings.HeadTilt, value => VrSettings.HeadTilt = value);
 		AddToggle(grid, "Auto grab while gripping", VrSettings.AutoGrab, value => VrSettings.AutoGrab = value);
-		AddToggle(grid, "Share VR pose with players", VrSettings.NetSync, value => VrSettings.NetSync = value);
-		AddToggle(grid, "Hide controller models", VrSettings.HideControllers, value => VrSettings.HideControllers = value);
-		AddToggle(grid, "Hide crosshair", VrSettings.HideCrosshair, value => VrSettings.HideCrosshair = value);
-		AddToggle(grid, "Quest button glyphs", VrSettings.VrGlyphs, value => VrSettings.VrGlyphs = value);
 		AddToggle(grid, "Interaction lines", VrSettings.Grab, value => VrSettings.Grab = value);
 		AddToggle(grid, "Pickaxe aim line", VrSettings.PickaxeLine, value => VrSettings.PickaxeLine = value);
+		AddToggle(grid, "Hide controller models", VrSettings.HideControllers, value => VrSettings.HideControllers = value);
+		AddToggle(grid, "Hide interaction prompts", VrSettings.HidePrompts, value => VrSettings.HidePrompts = value);
 
 		if (VrSettings.ShowDoubleHandOption)
 		{
@@ -233,6 +219,39 @@ public partial class VrPanel : Control
 		}
 
 		return page;
+	}
+
+	private Control BuildComfort()
+	{
+		CenterContainer page = new CenterContainer();
+
+		GridContainer grid = new GridContainer { Columns = 2 };
+		grid.AddThemeConstantOverride("h_separation", 40);
+		grid.AddThemeConstantOverride("v_separation", 26);
+		page.AddChild(grid);
+
+		AddToggle(grid, "Smooth turning", VrSettings.SmoothTurn, value => VrSettings.SmoothTurn = value);
+		AddToggle(grid, "Camera roll on ragdoll", VrSettings.CameraRoll, value => VrSettings.CameraRoll = value);
+
+		AddSlider(grid, "Turn speed", VrSettings.SmoothTurnSpeed, 45f, 240f, 5f, "{0:0} °/s",
+			value => VrSettings.SmoothTurnSpeed = value);
+		AddSlider(grid, "Snap turn angle", VrSettings.SnapTurnAngle, 15f, 90f, 5f, "{0:0}°",
+			value => VrSettings.SnapTurnAngle = value);
+
+		AddToggle(grid, "Comfort vignette", VrSettings.Tunneling, value => VrSettings.Tunneling = value);
+		AddSpacer(grid);
+
+		AddSlider(grid, "Vignette strength", VrSettings.TunnelingStrength, 0.1f, 1f, 0.05f, "{0:0.00}",
+			value => VrSettings.TunnelingStrength = value);
+		AddSlider(grid, "Vignette speed", VrSettings.TunnelingSpeed, 0.5f, 6f, 0.1f, "{0:0.0} m/s",
+			value => VrSettings.TunnelingSpeed = value);
+
+		return page;
+	}
+
+	private static void AddSpacer(Control parent)
+	{
+		parent.AddChild(new Control { CustomMinimumSize = new Vector2(740f, 0f) });
 	}
 
 	private static void AddSlider(
@@ -251,14 +270,18 @@ public partial class VrPanel : Control
 		parent.AddChild(cell);
 
 		HBoxContainer header = new HBoxContainer();
+		header.AddThemeConstantOverride("separation", 16);
 		cell.AddChild(header);
 
 		Label caption = AddLabel(header, text, 38, Colors.White);
+		caption.AutowrapMode = TextServer.AutowrapMode.Off;
 		caption.HorizontalAlignment = HorizontalAlignment.Left;
 		caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 
 		Label readout = AddLabel(header, string.Format(format, value), 38, Dim);
+		readout.AutowrapMode = TextServer.AutowrapMode.Off;
 		readout.HorizontalAlignment = HorizontalAlignment.Right;
+		readout.CustomMinimumSize = new Vector2(240f, 0f);
 
 		HSlider slider = new HSlider
 		{

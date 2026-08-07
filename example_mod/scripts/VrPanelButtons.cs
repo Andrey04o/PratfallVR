@@ -11,8 +11,8 @@ public partial class VrPanelButtons : Node3D
 	private Player _player;
 
 	private Control _honk;
-	private bool _moved;
-	private bool _trimmed;
+	private int _honkGeneration;
+	private int _trimGeneration;
 	private bool _hovered;
 	private bool _scaled;
 	private bool _pressed;
@@ -112,7 +112,7 @@ public partial class VrPanelButtons : Node3D
 
 	private void FindHonk()
 	{
-		if (_moved || _leftUi?.Surface == null)
+		if (_leftUi?.Surface == null || _honkGeneration == _leftUi.Generation)
 		{
 			return;
 		}
@@ -124,7 +124,9 @@ public partial class VrPanelButtons : Node3D
 		}
 
 		_honk = tools.FindChild(VrSettings.HonkIcon, recursive: true, owned: false) as Control;
-		_moved = true;
+		_honkGeneration = _leftUi.Generation;
+		_scaled = false;
+		_hovered = false;
 
 		int hidden = 0;
 		if (GodotObject.IsInstanceValid(_honk))
@@ -153,7 +155,7 @@ public partial class VrPanelButtons : Node3D
 
 	private void TrimInventory()
 	{
-		if (_trimmed || _rightUi?.Surface == null)
+		if (_rightUi?.Surface == null || _trimGeneration == _rightUi.Generation)
 		{
 			return;
 		}
@@ -174,7 +176,7 @@ public partial class VrPanelButtons : Node3D
 			}
 		}
 
-		_trimmed = true;
+		_trimGeneration = _rightUi.Generation;
 		GD.Print($"[PratfallVR] hid {hidden} non-slot controls in InventorySlots");
 	}
 }

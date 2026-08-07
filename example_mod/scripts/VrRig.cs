@@ -218,6 +218,7 @@ public partial class VrRig : Node3D
 		_rightUi.Add(hud => hud.PrimaryActionProgressBar, new Vector2(300f, 330f));
 		_rightUi.Add(_ => DepthMeterUIController.Instance?.Parent, new Vector2(790f, 20f));
 		_rightUi.Add(hud => hud.ModeIcon, new Vector2(615f, 14f));
+		_rightUi.Add(hud => hud.IsSpeakingIndicator, new Vector2(705f, 14f));
 		_hands.Right.AddChild(_rightUi);
 
 		_promptUi = new VrHandUi { Name = "VrPromptUi" };
@@ -466,6 +467,12 @@ public partial class VrRig : Node3D
 		HandleHandKeys();
 		Calibrate();
 		DriveTunnel((float)delta);
+		HideCrosshair();
+
+		if (GodotObject.IsInstanceValid(_promptUi))
+		{
+			_promptUi.Enabled = !VrSettings.HidePrompts;
+		}
 
 		if (!IsBound())
 		{
@@ -479,6 +486,20 @@ public partial class VrRig : Node3D
 		if (!IsBound())
 		{
 			FollowGameCamera();
+		}
+	}
+
+	private static void HideCrosshair()
+	{
+		if (!VrSettings.HideCrosshair)
+		{
+			return;
+		}
+
+		Control crosshair = PlayerHudController.Instance?.Crosshair;
+		if (GodotObject.IsInstanceValid(crosshair) && crosshair.Visible)
+		{
+			crosshair.Visible = false;
 		}
 	}
 
@@ -669,11 +690,7 @@ public partial class VrRig : Node3D
 			_player.OnPlayerColorChanged += OnPlayerColorChanged;
 		}
 
-		if (VrSettings.HideCrosshair && GodotObject.IsInstanceValid(PlayerHudController.Instance?.Crosshair))
-		{
-			PlayerHudController.Instance.Crosshair.Visible = false;
-		}
-
+		HideCrosshair();
 		AttachHandIk();
 
 		GD.Print("[PratfallVR] rig attached to player body");

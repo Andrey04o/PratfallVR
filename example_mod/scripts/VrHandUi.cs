@@ -24,6 +24,7 @@ public partial class VrHandUi : Node3D
 	private XRCamera3D _camera;
 	private Control _hudRoot;
 	private bool _adopted;
+	private int _frame;
 
 	private readonly List<Entry> _entries = new List<Entry>();
 
@@ -113,7 +114,43 @@ public partial class VrHandUi : Node3D
 		}
 
 		UpdatePanel();
+		Throttle();
 	}
+
+	private void Throttle()
+	{
+		if (!GodotObject.IsInstanceValid(_viewport) || !GodotObject.IsInstanceValid(_panel))
+		{
+			return;
+		}
+
+		if (!_panel.Visible)
+		{
+			if (_viewport.RenderTargetUpdateMode != SubViewport.UpdateMode.Disabled)
+			{
+				_viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+			}
+			return;
+		}
+
+		int interval = Mathf.Max(VrSettings.HandUiInterval, 1);
+
+		if (interval <= 1)
+		{
+			if (_viewport.RenderTargetUpdateMode != SubViewport.UpdateMode.Always)
+			{
+				_viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
+			}
+			return;
+		}
+
+		if (++_frame % interval == 0)
+		{
+			_viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+		}
+	}
+
+	public bool Enabled { get; set; } = true;
 
 	private void TryAdopt()
 	{
@@ -153,7 +190,8 @@ public partial class VrHandUi : Node3D
 		}
 
 		_adopted = true;
-		GD.Print($"[PratfallVR] {Name} adopted {_entries.Count} hud elements");
+		Generation++;
+		GD.Print($"[PratfallVR] {Name} adopted {_entries.Count} hud elements (generation {Generation})");
 	}
 
 	private void Release()
@@ -178,7 +216,7 @@ public partial class VrHandUi : Node3D
 			return;
 		}
 
-		if (!_adopted || !GodotObject.IsInstanceValid(_camera) || IsHudHidden())
+		if (!Enabled || !_adopted || !GodotObject.IsInstanceValid(_camera) || IsHudHidden())
 		{
 			_panel.Visible = false;
 			return;
@@ -234,6 +272,8 @@ public partial class VrHandUi : Node3D
 				+ $"panel={_size}");
 		}
 	}
+
+	public int Generation { get; private set; }
 
 	public bool IsShown => GodotObject.IsInstanceValid(_panel) && _panel.Visible;
 
