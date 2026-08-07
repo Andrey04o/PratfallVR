@@ -8,7 +8,7 @@ public partial class VrPanel : Control
 	private const string ItchUrl = "https://andrey04o.itch.io/";
 	private const string PeakUrl = "https://github.com/Andrey04o/PeakVR";
 
-	private const int CalibrationTab = 3;
+	private const int CalibrationTab = 4;
 
 	private static readonly Color Dim = new Color(0.72f, 0.72f, 0.74f);
 	private static readonly Color Hint = new Color(1f, 0.85f, 0.3f);
@@ -16,7 +16,7 @@ public partial class VrPanel : Control
 	private static readonly Vector2 CardSize = new Vector2(1780f, 1960f);
 	private static readonly Vector2 PageSize = new Vector2(0f, 1560f);
 
-	private readonly Control[] _pages = new Control[4];
+	private readonly Control[] _pages = new Control[5];
 	private TabBar _tabs;
 	private Label _readout;
 	private Label _current;
@@ -69,7 +69,8 @@ public partial class VrPanel : Control
 		_pages[0] = BuildAbout();
 		_pages[1] = BuildSettings();
 		_pages[2] = BuildComfort();
-		_pages[3] = BuildCalibration();
+		_pages[3] = BuildGraphics();
+		_pages[4] = BuildCalibration();
 
 		foreach (Control page in _pages)
 		{
@@ -156,6 +157,7 @@ public partial class VrPanel : Control
 		_tabs.AddTab("About");
 		_tabs.AddTab("VR Settings");
 		_tabs.AddTab("Comfort");
+		_tabs.AddTab("VR Graphics");
 		_tabs.AddTab("Calibration");
 		_tabs.CurrentTab = 0;
 		_tabs.TabChanged += index => Show((int)index);
@@ -250,6 +252,77 @@ public partial class VrPanel : Control
 		AddSpacer(grid);
 
 		return page;
+	}
+
+	private Control BuildGraphics()
+	{
+		VBoxContainer page = new VBoxContainer();
+		page.AddThemeConstantOverride("separation", 20);
+		page.Alignment = BoxContainer.AlignmentMode.Center;
+
+		AddToggle(page, "Make image sharper", VrSettings.SharpImage, value => VrSettings.SharpImage = value)
+			.CustomMinimumSize = new Vector2(1200f, 110f);
+		AddLabel(page,
+			"Turns off temporal antialiasing and dynamic resolution, and pins render scale to 1.0.",
+			34, Dim);
+
+		AddSlider(page, "Headset render scale", VrSettings.RenderScale, 0.6f, 2f, 0.05f, "{0:0.00}x",
+			value => VrSettings.RenderScale = value);
+		AddLabel(page,
+			"Supersamples each eye. This is the setting that actually sharpens VR —\n"
+			+ "1.25 to 1.5 is a big step up, and costs frames quadratically.",
+			34, Dim);
+
+		AddChoice(page, "Antialiasing (MSAA)",
+			new[] { "Game default", "Off", "2x", "4x", "8x" },
+			VrSettings.Msaa,
+			index => VrSettings.Msaa = index);
+		AddLabel(page,
+			"MSAA smooths edges without the blur that FXAA and TAA add.",
+			34, Dim);
+
+		AddToggle(page, "Disable HBAO", VrSettings.DisableAo, value => VrSettings.DisableAo = value)
+			.CustomMinimumSize = new Vector2(1200f, 110f);
+		AddLabel(page,
+			"Screen space ambient occlusion costs a full-resolution pass per eye.\n"
+			+ "Turning it off is the cheapest way to buy frames in the caves.",
+			34, Dim);
+
+		return page;
+	}
+
+	private static void AddChoice(Control parent, string text, string[] items, int selected, System.Action<int> apply)
+	{
+		VBoxContainer cell = new VBoxContainer();
+		cell.AddThemeConstantOverride("separation", 8);
+		parent.AddChild(cell);
+
+		AddLabel(cell, text, 38, Colors.White);
+
+		HBoxContainer row = new HBoxContainer
+		{
+			Alignment = BoxContainer.AlignmentMode.Center
+		};
+		row.AddThemeConstantOverride("separation", 16);
+		cell.AddChild(row);
+
+		ButtonGroup group = new ButtonGroup();
+
+		for (int i = 0; i < items.Length; i++)
+		{
+			int index = i;
+			Button choice = new Button
+			{
+				Text = items[i],
+				ToggleMode = true,
+				ButtonGroup = group,
+				ButtonPressed = i == selected
+			};
+			choice.CustomMinimumSize = new Vector2(260f, 96f);
+			choice.AddThemeFontSizeOverride("font_size", 36);
+			choice.Pressed += () => apply(index);
+			row.AddChild(choice);
+		}
 	}
 
 	private static void AddSpacer(Control parent)
@@ -455,7 +528,7 @@ public partial class VrPanel : Control
 		return label;
 	}
 
-	private static void AddToggle(Control parent, string text, bool value, System.Action<bool> apply)
+	private static CheckButton AddToggle(Control parent, string text, bool value, System.Action<bool> apply)
 	{
 		CheckButton toggle = new CheckButton
 		{
@@ -466,6 +539,7 @@ public partial class VrPanel : Control
 		toggle.AddThemeFontSizeOverride("font_size", 40);
 		toggle.Toggled += pressed => apply(pressed);
 		parent.AddChild(toggle);
+		return toggle;
 	}
 
 	public void Toggle()

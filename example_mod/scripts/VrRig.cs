@@ -128,6 +128,7 @@ public partial class VrRig : Node3D
 		AddChild(_flare);
 
 		AddChild(new VrGlyphs { Name = "VrGlyphs" });
+		AddChild(new VrGraphics { Name = "VrGraphics" });
 
 		_ping = new VrPing { Name = "VrPing" };
 		_ping.Setup(_hands);

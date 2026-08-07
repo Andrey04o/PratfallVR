@@ -98,6 +98,10 @@ public static class VrSettings
 	public static bool HideCrosshair = true;
 	public static bool HidePrompts = false;
 	public static bool FocusOnStart = true;
+	public static bool SharpImage = true;
+	public static bool DisableAo = false;
+	public static float RenderScale = 1f;
+	public static int Msaa = 0;
 	public static int HandUiInterval = 2;
 	public const uint UiLayer = 1u << 17;
 	public static bool VrGlyphs = true;
