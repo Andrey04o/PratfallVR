@@ -1,8 +1,0 @@
-{
-  "Name": "Pratfall VR (smoke test)",
-  "Version": "0.0.1",
-  "Description": "Probes whether an OpenXR session can be started and rendered to.",
-  "Author": "Andrey",
-  "Assembly": "ExampleMod.dll",
-  "AutoLoad": true
-}

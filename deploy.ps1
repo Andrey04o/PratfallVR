@@ -7,11 +7,11 @@ param(
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 
-dotnet build (Join-Path $root "ExampleMod.csproj") -c $Configuration
+dotnet build (Join-Path $root "PratfallVR.csproj") -c $Configuration
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
 
-$dll = Join-Path $root ".godot\mono\temp\bin\$Configuration\ExampleMod.dll"
-$manifest = Join-Path $root "example_mod\manifest.json"
+$dll = Join-Path $root ".godot\mono\temp\bin\$Configuration\PratfallVR.dll"
+$manifest = Join-Path $root "pratfall_vr\manifest.json"
 $target = Join-Path $GameDir "mods\$ModName"
 
 if (-not (Test-Path $dll)) { throw "missing build output: $dll" }

@@ -97,6 +97,10 @@ public static class VrSettings
 	public static bool HideControllers = true;
 	public static bool HideCrosshair = true;
 	public static bool HidePrompts = false;
+	public static bool Markers = true;
+	public static float MarkerScale = 0.03f;
+	public static float MarkerNear = 2f;
+	public static float MarkerFar = 30f;
 	public static bool FocusOnStart = true;
 	public static bool SharpImage = true;
 	public static bool DisableAo = false;

@@ -1,6 +1,6 @@
 ﻿Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 2012
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ExampleMod", "ExampleMod.csproj", "{C13E74A4-4FDA-4073-921D-DBC04D764ED5}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PratfallVR", "PratfallVR.csproj", "{C13E74A4-4FDA-4073-921D-DBC04D764ED5}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

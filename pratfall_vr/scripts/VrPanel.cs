@@ -233,6 +233,7 @@ public partial class VrPanel : Control
 		AddToggle(grid, "Pickaxe aim line", VrSettings.PickaxeLine, value => VrSettings.PickaxeLine = value);
 		AddToggle(grid, "Hide controller models", VrSettings.HideControllers, value => VrSettings.HideControllers = value);
 		AddToggle(grid, "Hide interaction prompts", VrSettings.HidePrompts, value => VrSettings.HidePrompts = value);
+		AddToggle(grid, "World space HUD markers", VrSettings.Markers, value => VrSettings.Markers = value);
 
 		if (VrSettings.ShowDoubleHandOption)
 		{

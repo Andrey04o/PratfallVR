@@ -20,6 +20,7 @@ public partial class VrRig : Node3D
 	private VrPanelButtons _panelButtons;
 	private VrHandUi _promptUi;
 	private VrPing _ping;
+	private VrMarkers _markers;
 	private VrMenuDog _menuDog;
 	private VrHandUi _leftUi;
 	private VrHandUi _rightUi;
@@ -133,6 +134,10 @@ public partial class VrRig : Node3D
 		_ping = new VrPing { Name = "VrPing" };
 		_ping.Setup(_hands);
 		AddChild(_ping);
+
+		_markers = new VrMarkers { Name = "VrMarkers" };
+		_markers.Setup(_camera);
+		AddChild(_markers);
 
 		_menuDog = new VrMenuDog { Name = "VrMenuDog" };
 		_menuDog.Setup(_hands);
@@ -706,6 +711,11 @@ public partial class VrRig : Node3D
 		if (GodotObject.IsInstanceValid(_ping))
 		{
 			_ping.Bind(_player);
+		}
+
+		if (GodotObject.IsInstanceValid(_markers))
+		{
+			_markers.Bind(_player);
 		}
 
 		if (VrSettings.LineUsesSkinColor)

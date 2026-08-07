@@ -21,7 +21,7 @@ _fennara_game_capture="*res://addons/fennara/runtime/game_capture_helper.gd"
 
 [dotnet]
 
-project/assembly_name="ExampleMod"
+project/assembly_name="PratfallVR"
 
 [physics]
 
