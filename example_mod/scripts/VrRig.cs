@@ -25,6 +25,7 @@ public partial class VrRig : Node3D
 	private VrHandUi _rightUi;
 	private VrSlotPointer _slots;
 	private VrHandIk _handIk;
+	private VrNetSync _netSync;
 	private Camera3D _gameCamera;
 	private Player _player;
 	private FirstPersonMovementComponent _movement;
@@ -130,6 +131,9 @@ public partial class VrRig : Node3D
 		_menuDog.Setup(_hands);
 		AddChild(_menuDog);
 
+		_netSync = VrNetSync.Instance;
+		_netSync?.Setup(_hands);
+
 		CreateHandUi();
 
 		PlayerManager.OnPlayerJoined += OnPlayerJoined;
@@ -207,7 +211,7 @@ public partial class VrRig : Node3D
 		_rightUi.Add("InventorySlots", new Vector2(13f, 140f));
 		_rightUi.Add(hud => hud.PrimaryActionProgressBar, new Vector2(300f, 330f));
 		_rightUi.Add(_ => DepthMeterUIController.Instance?.Parent, new Vector2(790f, 20f));
-		_rightUi.Add(hud => hud.ModeIcon, new Vector2(914f, 530f));
+		_rightUi.Add(hud => hud.ModeIcon, new Vector2(615f, 14f));
 		_hands.Right.AddChild(_rightUi);
 
 		_promptUi = new VrHandUi { Name = "VrPromptUi" };
@@ -273,6 +277,50 @@ public partial class VrRig : Node3D
 		ApplyRoomScale(head, delta);
 		PlaceOrigin(desired, ComputeHeight(delta));
 		ApplyHeadRotation();
+		ApplyHeadTilt();
+	}
+
+	private void ApplyHeadTilt()
+	{
+		bool active = VrSettings.HeadTilt
+			&& GodotObject.IsInstanceValid(_movement)
+			&& GodotObject.IsInstanceValid(_movement.Head)
+			&& !IsRagdolling();
+
+		float roll = active ? HeadRoll() : 0f;
+		Vector3 axis = active ? _movement.Head.GlobalBasis.Z : Vector3.Forward;
+
+		if (GodotObject.IsInstanceValid(_handIk))
+		{
+			_handIk.SetHeadRoll(axis, roll);
+		}
+
+		if (GodotObject.IsInstanceValid(_netSync))
+		{
+			_netSync.SetRoll(roll);
+		}
+	}
+
+	private float HeadRoll()
+	{
+		Basis basis = _camera.Transform.Basis.Orthonormalized();
+		Vector3 forward = -basis.Z;
+		Vector3 up = basis.Y;
+
+		Vector3 flatUp = Vector3.Up - forward * Vector3.Up.Dot(forward);
+		if (flatUp.LengthSquared() < 0.0001f)
+		{
+			return 0f;
+		}
+
+		float roll = flatUp.Normalized().SignedAngleTo(up, forward);
+		if (Mathf.Abs(roll) < Mathf.DegToRad(VrSettings.HeadTiltDeadzone))
+		{
+			return 0f;
+		}
+
+		float limit = Mathf.DegToRad(VrSettings.HeadTiltLimit);
+		return Mathf.Clamp(roll * VrSettings.HeadTiltScale, -limit, limit);
 	}
 
 	private float ComputeHeight(double delta)
@@ -384,6 +432,7 @@ public partial class VrRig : Node3D
 
 		_player = player;
 		_movement = movement;
+		_netSync?.Bind(player);
 
 		float measured = movement.Head.GlobalPosition.Y - player.GlobalPosition.Y;
 		if (measured > 0.2f && measured < 3f)

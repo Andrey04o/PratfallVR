@@ -49,7 +49,8 @@ void fragment() {
 	private bool _menuMode;
 	private bool _initialised;
 	private int _frame;
-	private int _fpsCountdown = 600;
+	private const int ReportInterval = 600;
+	private int _fpsCountdown = ReportInterval;
 
 	private readonly List<Adoption> _adoptions = new List<Adoption>();
 
@@ -373,12 +374,17 @@ void fragment() {
 
 	private void ReportPerformance()
 	{
-		if (_fpsCountdown <= 0 || --_fpsCountdown > 0)
+		if (--_fpsCountdown > 0)
 		{
 			return;
 		}
 
-		GD.Print($"[PratfallVR] fps {Engine.GetFramesPerSecond()} ui viewport {_size} hud interval {HudUpdateInterval}");
+		_fpsCountdown = ReportInterval;
+		GD.Print($"[PratfallVR] fps {Engine.GetFramesPerSecond()} menu {_menuMode} "
+			+ $"process {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0:F2}ms "
+			+ $"physics {Performance.GetMonitor(Performance.Monitor.TimePhysicsProcess) * 1000.0:F2}ms "
+			+ $"draws {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} "
+			+ $"prims {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)}");
 	}
 
 	public static bool IsMenuMode()

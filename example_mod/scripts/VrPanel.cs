@@ -209,6 +209,8 @@ public partial class VrPanel : Control
 		AddToggle(page, "Quest button glyphs", VrSettings.VrGlyphs, value => VrSettings.VrGlyphs = value);
 		AddToggle(page, "Interaction lines", VrSettings.Grab, value => VrSettings.Grab = value);
 		AddToggle(page, "Pickaxe aim line", VrSettings.PickaxeLine, value => VrSettings.PickaxeLine = value);
+		AddToggle(page, "Head tilts with headset", VrSettings.HeadTilt, value => VrSettings.HeadTilt = value);
+		AddToggle(page, "Share VR pose with players", VrSettings.NetSync, value => VrSettings.NetSync = value);
 
 		if (VrSettings.ShowDoubleHandOption)
 		{

@@ -6,6 +6,7 @@ public static class ModEntry
 	private static VrRig _rig;
 	private static VrUiInspector _inspector;
 	private static VrMenuButton _menuButton;
+	private static VrNetSync _netSync;
 
 	public static void ModInit()
 	{
@@ -16,6 +17,7 @@ public static class ModEntry
 			AttachInspector(VrSmokeTest.Active ? "vr" : "flat");
 
 			AttachMenuButton();
+			AttachNetSync();
 
 			if (!VrSmokeTest.Active)
 			{
@@ -53,6 +55,12 @@ public static class ModEntry
 			}
 			_menuButton = null;
 
+			if (GodotObject.IsInstanceValid(_netSync))
+			{
+				_netSync.QueueFree();
+			}
+			_netSync = null;
+
 			VrSmokeTest.Shutdown();
 			GD.Print("[PratfallVR] unloaded");
 		}
@@ -83,6 +91,17 @@ public static class ModEntry
 
 		_menuButton = new VrMenuButton { Name = "VrMenuButton" };
 		Game.RootNode.AddChild(_menuButton);
+	}
+
+	private static void AttachNetSync()
+	{
+		if (!GodotObject.IsInstanceValid(Game.RootNode))
+		{
+			return;
+		}
+
+		_netSync = new VrNetSync { Name = "VrNetSync" };
+		Game.RootNode.AddChild(_netSync);
 	}
 
 	private static void AttachRig()

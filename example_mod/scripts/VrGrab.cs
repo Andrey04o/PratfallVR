@@ -34,6 +34,8 @@ public partial class VrGrab : Node3D
 	private int _defuseFrames;
 
 	private static readonly StringName LastInteractable = "_lastInteractable";
+	private static readonly StringName WaitForInteractionUp = "_waitForInteractionActionUp";
+	private static readonly StringName InteractionDuration = "_currentInteractionDuration";
 
 	private static int Index(bool right) => right ? 1 : 0;
 
@@ -270,6 +272,18 @@ public partial class VrGrab : Node3D
 			&& !InTrigger(_activeHand)
 			&& !VanillaTargetIsPickable();
 
+		if (InteractionInProgress())
+		{
+			if (_input.GripLeft)
+			{
+				_latched[0] = true;
+			}
+			if (_input.GripRight)
+			{
+				_latched[1] = true;
+			}
+		}
+
 		DrawLine(right: false);
 	}
 
@@ -473,6 +487,17 @@ public partial class VrGrab : Node3D
 
 		InteractableComponent target = _interaction.Get(LastInteractable).As<InteractableComponent>();
 		return GodotObject.IsInstanceValid(target) && target.CanBePickedUp;
+	}
+
+	private bool InteractionInProgress()
+	{
+		if (_interaction == null)
+		{
+			return false;
+		}
+
+		return _interaction.Get(WaitForInteractionUp).AsBool()
+			|| _interaction.Get(InteractionDuration).AsDouble() > 0.0;
 	}
 
 	private void HandlePrimaryAction(bool right, bool grip)

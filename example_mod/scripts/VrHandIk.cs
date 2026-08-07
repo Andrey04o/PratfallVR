@@ -15,7 +15,7 @@ public partial class VrHandIk : SkeletonModifier3D
 		public Vector3 UpperRest;
 		public Vector3 ForeRest;
 		public Vector3 HandRest;
-		public XRController3D Target;
+		public Node3D Target;
 		public Transform3D Animated;
 		public bool Right;
 
@@ -27,16 +27,39 @@ public partial class VrHandIk : SkeletonModifier3D
 	}
 
 	private VrHands _hands;
+	private Node3D _leftTarget;
+	private Node3D _rightTarget;
 	private Skeleton3D _skeleton;
 	private readonly Arm _left = new Arm();
 	private readonly Arm _right = new Arm();
 	private bool _resolved;
+	private int _head = -1;
+	private Vector3 _rollAxis = Vector3.Forward;
+	private float _roll;
 
 	public bool Suspended { get; set; }
 
 	public void Setup(VrHands hands)
 	{
 		_hands = hands;
+	}
+
+	public void SetTargets(Node3D left, Node3D right)
+	{
+		_leftTarget = left;
+		_rightTarget = right;
+	}
+
+	public void SetHeadRoll(Vector3 worldAxis, float angle)
+	{
+		_rollAxis = worldAxis;
+		_roll = angle;
+	}
+
+	private static bool Tracked(Arm arm)
+	{
+		return GodotObject.IsInstanceValid(arm.Target)
+			&& (arm.Target is not XRController3D controller || controller.GetHasTrackingData());
 	}
 
 	public static Skeleton3D FindSkeleton(Node node)
@@ -63,8 +86,8 @@ public partial class VrHandIk : SkeletonModifier3D
 		_skeleton = skeleton;
 		InteractableHolderComponent holder = player.InteractableHolderComponent;
 
-		_left.Target = _hands.Left;
-		_right.Target = _hands.Right;
+		_left.Target = GodotObject.IsInstanceValid(_hands) ? _hands.Left : _leftTarget;
+		_right.Target = GodotObject.IsInstanceValid(_hands) ? _hands.Right : _rightTarget;
 		_right.Right = true;
 
 		_left.Hand = ResolveHand(holder, holder != null ? holder.InteractableSlot_LeftHand : null, "left");
@@ -72,10 +95,11 @@ public partial class VrHandIk : SkeletonModifier3D
 
 		Fill(_left, "left");
 		Fill(_right, "right");
+		_head = FindHead();
 
 		_resolved = _left.Valid && _right.Valid;
 
-		GD.Print($"[PratfallVR] hand ik left {Describe(_left)} right {Describe(_right)}");
+		GD.Print($"[PratfallVR] hand ik left {Describe(_left)} right {Describe(_right)} head {Name(_head)}");
 		if (!_resolved)
 		{
 			DumpBones();
@@ -114,6 +138,19 @@ public partial class VrHandIk : SkeletonModifier3D
 				continue;
 			}
 			return i;
+		}
+		return -1;
+	}
+
+	private int FindHead()
+	{
+		for (int i = 0; i < _skeleton.GetBoneCount(); i++)
+		{
+			string name = _skeleton.GetBoneName(i).ToLower();
+			if (name.Contains("head") && !name.Contains("wear") && !name.Contains("attach"))
+			{
+				return i;
+			}
 		}
 		return -1;
 	}
@@ -176,6 +213,8 @@ public partial class VrHandIk : SkeletonModifier3D
 		_left.Animated = _skeleton.GetBoneGlobalPose(_left.Hand);
 		_right.Animated = _skeleton.GetBoneGlobalPose(_right.Hand);
 
+		ApplyHeadRoll();
+
 		if (!VrSettings.HandIk || Suspended)
 		{
 			return;
@@ -185,10 +224,28 @@ public partial class VrHandIk : SkeletonModifier3D
 		Solve(_right);
 	}
 
+	private void ApplyHeadRoll()
+	{
+		if (_head < 0 || Mathf.Abs(_roll) < 0.0001f)
+		{
+			return;
+		}
+
+		Vector3 axis = _skeleton.GlobalTransform.AffineInverse().Basis * _rollAxis;
+		if (axis.LengthSquared() < 0.000001f)
+		{
+			return;
+		}
+
+		Transform3D pose = _skeleton.GetBoneGlobalPose(_head);
+		Basis rotation = new Basis(axis.Normalized(), _roll);
+		_skeleton.SetBoneGlobalPose(_head, new Transform3D(rotation * pose.Basis, pose.Origin));
+	}
+
 	public void Calibrate(bool right)
 	{
 		Arm arm = right ? _right : _left;
-		if (!_resolved || !arm.Valid || !arm.Target.GetHasTrackingData())
+		if (!_resolved || !arm.Valid || !Tracked(arm))
 		{
 			GD.PrintErr("[PratfallVR] cannot calibrate, no tracking data");
 			return;
@@ -229,7 +286,7 @@ public partial class VrHandIk : SkeletonModifier3D
 
 	private void Solve(Arm arm)
 	{
-		if (!arm.Valid || !arm.Target.GetHasTrackingData())
+		if (!arm.Valid || !Tracked(arm))
 		{
 			return;
 		}

@@ -41,6 +41,15 @@ public static class VrSettings
 	public static bool CameraRoll = true;
 	public static float CameraRollStrength = 1f;
 
+	public static bool NetSync = true;
+	public static float NetSyncRate = 20f;
+	public static float NetSyncSmoothing = 14f;
+
+	public static bool HeadTilt = true;
+	public static float HeadTiltScale = 1f;
+	public static float HeadTiltLimit = 70f;
+	public static float HeadTiltDeadzone = 2f;
+
 	public static bool ForceHeadHeight = true;
 	public static float HeadFreeRadius = 0.1f;
 	public static float HeadReturnRate = 2.5f;
@@ -52,7 +61,7 @@ public static class VrSettings
 	public static bool AutoGrab = true;
 	public static float ArmThrowSpeed = 1.5f;
 	public static bool DefuseGentleDrops = false;
-	public static int PickaxeRange = 5;
+	public static int PickaxeRange = 6;
 	public static int PickaxeRangeStep = 1;
 	public static bool PickaxeAimOnMesh = true;
 	public static bool PickaxeLine = false;
