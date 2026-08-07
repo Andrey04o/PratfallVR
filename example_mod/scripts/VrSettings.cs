@@ -5,6 +5,8 @@ public static class VrSettings
 	private const string HandsPath = "user://pratfallvr_hands.cfg";
 	private const string TriggersPath = "user://pratfallvr_triggers.cfg";
 	private const string PanelsPath = "user://pratfallvr_panels.cfg";
+	private const string ScalePath = "user://pratfallvr_scale.cfg";
+	private const int ScaleVersion = 2;
 	private const int PanelsVersion = 3;
 
 	public enum LinePolicy
@@ -28,6 +30,9 @@ public static class VrSettings
 	public static float WorldScaleStep = 0.02f;
 	public static float WorldScaleMin = 0.4f;
 	public static float WorldScaleMax = 2f;
+
+	public const float ReferenceWingspanDefault = 1.63f;
+	public static float ReferenceWingspan = ReferenceWingspanDefault;
 
 	public static bool RoomScale = true;
 	public static float RoomMaxGap = 1.2f;
@@ -159,6 +164,34 @@ public static class VrSettings
 		HandOffsetRight = config.GetValue("hands", "offset_right", HandOffsetRight).AsVector3();
 
 		GD.Print("[PratfallVR] hand calibration loaded");
+	}
+
+	public static void SaveScale()
+	{
+		ConfigFile config = new ConfigFile();
+		config.SetValue("scale", "world", WorldScale);
+		config.SetValue("scale", "reference_wingspan", ReferenceWingspan);
+		config.SetValue("scale", "version", ScaleVersion);
+		config.Save(ScalePath);
+		GD.Print($"[PratfallVR] world scale {WorldScale:F3} saved to {ProjectSettings.GlobalizePath(ScalePath)}");
+	}
+
+	public static void LoadScale()
+	{
+		ConfigFile config = new ConfigFile();
+		if (config.Load(ScalePath) != Error.Ok)
+		{
+			return;
+		}
+
+		WorldScale = Mathf.Clamp(config.GetValue("scale", "world", WorldScale).AsSingle(), WorldScaleMin, WorldScaleMax);
+
+		if (config.GetValue("scale", "version", 1).AsInt32() >= ScaleVersion)
+		{
+			ReferenceWingspan = config.GetValue("scale", "reference_wingspan", ReferenceWingspan).AsSingle();
+		}
+
+		GD.Print($"[PratfallVR] world scale {WorldScale:F3} loaded, reference wingspan {ReferenceWingspan:F3}");
 	}
 
 	public static void SavePanels()

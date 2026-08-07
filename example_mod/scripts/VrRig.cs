@@ -59,13 +59,20 @@ public partial class VrRig : Node3D
 	private bool _calibrateRightHeld;
 	private bool _mirrorHeld;
 
+	public static VrRig Instance { get; private set; }
+
+	public bool BothGripsHeld =>
+		GodotObject.IsInstanceValid(_input) && _input.GripLeft && _input.GripRight;
+
 	public override void _Ready()
 	{
 		ProcessPriority = 1000;
 		ProcessPhysicsPriority = 1000;
 		TopLevel = true;
+		Instance = this;
 
 		VrSettings.LoadHands();
+		VrSettings.LoadScale();
 		SetWorldScale(VrSettings.WorldScale);
 
 		_origin = new XROrigin3D { Name = "VrOrigin" };
@@ -199,6 +206,7 @@ public partial class VrRig : Node3D
 		_rightUi.Add("GoldCoinsBox", new Vector2(195f, 0f));
 		_rightUi.Add("InventorySlots", new Vector2(13f, 140f));
 		_rightUi.Add(hud => hud.PrimaryActionProgressBar, new Vector2(300f, 330f));
+		_rightUi.Add(_ => DepthMeterUIController.Instance?.Parent, new Vector2(570f, 60f));
 		_hands.Right.AddChild(_rightUi);
 
 		_promptUi = new VrHandUi { Name = "VrPromptUi" };
@@ -223,6 +231,11 @@ public partial class VrRig : Node3D
 
 	public override void _ExitTree()
 	{
+		if (Instance == this)
+		{
+			Instance = null;
+		}
+
 		RenderingServer.FramePreDraw -= OnFramePreDraw;
 		PlayerManager.OnPlayerJoined -= OnPlayerJoined;
 		PlayerManager.OnPlayerLeft -= OnPlayerLeft;
@@ -1026,6 +1039,40 @@ public partial class VrRig : Node3D
 		XRServer.WorldScale = VrSettings.WorldScale;
 		_calibrated = false;
 		GD.Print($"[PratfallVR] world scale {VrSettings.WorldScale:F2} (F6 smaller, F7 bigger, F8 reset)");
+	}
+
+	public bool TryMeasureWingspan(out float wingspan, out float suggested)
+	{
+		wingspan = 0f;
+		suggested = VrSettings.WorldScale;
+
+		if (!GodotObject.IsInstanceValid(_hands)
+			|| !_hands.Left.GetHasTrackingData()
+			|| !_hands.Right.GetHasTrackingData())
+		{
+			return false;
+		}
+
+		float tracked = _hands.Left.GlobalPosition.DistanceTo(_hands.Right.GlobalPosition);
+		if (tracked < 0.2f || VrSettings.WorldScale < 0.01f)
+		{
+			return false;
+		}
+
+		wingspan = tracked / VrSettings.WorldScale;
+
+		suggested = Mathf.Clamp(
+			VrSettings.WorldScaleDefault * VrSettings.ReferenceWingspan / wingspan,
+			VrSettings.WorldScaleMin,
+			VrSettings.WorldScaleMax);
+
+		return true;
+	}
+
+	public void ApplyWorldScale(float scale)
+	{
+		SetWorldScale(scale);
+		VrSettings.SaveScale();
 	}
 
 	private void Calibrate()

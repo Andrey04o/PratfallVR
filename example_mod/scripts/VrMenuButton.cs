@@ -4,9 +4,12 @@ public partial class VrMenuButton : Node
 {
 	private const int Interval = 15;
 	private const string ButtonName = "VrModButton";
+	private const int IconWidth = 110;
 
 	private int _frame;
 	private VrPanel _panel;
+	private Texture2D _icon;
+	private bool _iconLoaded;
 
 	public override void _Ready()
 	{
@@ -47,8 +50,9 @@ public partial class VrMenuButton : Node
 
 		Button button = (Button)template.Duplicate((int)(DuplicateFlags.Groups | DuplicateFlags.Scripts));
 		button.Name = ButtonName;
-		button.Text = "VR";
+		button.Text = "Pratfall VR";
 		button.Visible = true;
+		ApplyIcon(button);
 
 		parent.AddChild(button);
 		parent.MoveChild(button, template.GetIndex() + 1);
@@ -57,6 +61,33 @@ public partial class VrMenuButton : Node
 		button.Pressed += () => Open(owner);
 
 		GD.Print($"[PratfallVR] added VR button under {parent.Name}");
+	}
+
+	private void ApplyIcon(Button button)
+	{
+		if (!_iconLoaded)
+		{
+			_iconLoaded = true;
+			_icon = VrAssets.LoadTexture("vr_logo_transparent.png");
+		}
+
+		if (_icon == null)
+		{
+			return;
+		}
+
+		button.Icon = _icon;
+		button.ExpandIcon = false;
+		button.AddThemeConstantOverride("icon_max_width", IconWidth);
+
+		foreach (Node child in button.GetChildren())
+		{
+			if (child is TextureRect rect)
+			{
+				rect.Texture = _icon;
+				rect.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+			}
+		}
 	}
 
 	private void Open(Control root)
