@@ -66,6 +66,9 @@ public static class VrSettings
 	public static bool HideCrosshair = true;
 	public const uint UiLayer = 1u << 17;
 	public static bool VrGlyphs = true;
+
+	public static readonly bool ShowDoubleHandOption =
+		System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "--vr-double-hand") >= 0;
 	public static bool LineUsesSkinColor = true;
 	public static float LineAlpha = 0.75f;
 	public static Vector3 PromptOffset = new Vector3(-0.0728834f, 0.11687023f, 0.04749602f);

@@ -5,6 +5,7 @@ public static class ModEntry
 {
 	private static VrRig _rig;
 	private static VrUiInspector _inspector;
+	private static VrMenuButton _menuButton;
 
 	public static void ModInit()
 	{
@@ -13,6 +14,8 @@ public static class ModEntry
 			GD.Print($"[PratfallVR] loading against game version {Game.Version.GetVersion()}");
 			VrSmokeTest.Run();
 			AttachInspector(VrSmokeTest.Active ? "vr" : "flat");
+
+			AttachMenuButton();
 
 			if (!VrSmokeTest.Active)
 			{
@@ -43,6 +46,13 @@ public static class ModEntry
 				_inspector.QueueFree();
 			}
 			_inspector = null;
+
+			if (GodotObject.IsInstanceValid(_menuButton))
+			{
+				_menuButton.QueueFree();
+			}
+			_menuButton = null;
+
 			VrSmokeTest.Shutdown();
 			GD.Print("[PratfallVR] unloaded");
 		}
@@ -62,6 +72,17 @@ public static class ModEntry
 		_inspector = new VrUiInspector { Name = "VrUiInspector" };
 		_inspector.Setup(mode);
 		Game.RootNode.AddChild(_inspector);
+	}
+
+	private static void AttachMenuButton()
+	{
+		if (!GodotObject.IsInstanceValid(Game.RootNode))
+		{
+			return;
+		}
+
+		_menuButton = new VrMenuButton { Name = "VrMenuButton" };
+		Game.RootNode.AddChild(_menuButton);
 	}
 
 	private static void AttachRig()

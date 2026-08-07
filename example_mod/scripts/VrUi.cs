@@ -22,7 +22,7 @@ public partial class VrUi : Node3D
 shader_type spatial;
 render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, depth_test_disabled;
 
-uniform sampler2D ui_texture : source_color, filter_linear;
+uniform sampler2D ui_texture : source_color, filter_linear, repeat_disable;
 
 void fragment() {
 	vec4 c = texture(ui_texture, UV);
