@@ -41,7 +41,20 @@ public static class VrSettings
 	public static bool CameraRoll = true;
 	public static float CameraRollStrength = 1f;
 
-	public static bool SpectatorLook = true;
+	public static bool SpectatorLook = false;
+
+	public static bool SmoothTurn = true;
+	public static float SmoothTurnSpeed = 120f;
+	public static float SnapTurnAngle = 45f;
+	public static float SnapTurnThreshold = 0.7f;
+	public static float SnapTurnRelease = 0.3f;
+
+	public static bool Tunneling = false;
+	public static float TunnelingStrength = 0.6f;
+	public static float TunnelingSpeed = 2.2f;
+	public static float TunnelingFadeIn = 0.3f;
+	public static float TunnelingFadeOut = 1f;
+	public static float TunnelingHold = 0.35f;
 	public static bool NetSync = true;
 	public static float NetSyncRate = 20f;
 	public static float NetSyncSmoothing = 14f;

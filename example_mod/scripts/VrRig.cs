@@ -26,6 +26,9 @@ public partial class VrRig : Node3D
 	private VrSlotPointer _slots;
 	private VrHandIk _handIk;
 	private VrNetSync _netSync;
+	private VrTunnel _tunnel;
+	private bool _snapReady = true;
+	private bool _turning;
 	private Camera3D _gameCamera;
 	private Player _player;
 	private FirstPersonMovementComponent _movement;
@@ -86,6 +89,9 @@ public partial class VrRig : Node3D
 		_hands = new VrHands { Name = "VrHands" };
 		_origin.AddChild(_hands);
 		_hands.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
+
+		_tunnel = new VrTunnel();
+		_camera.AddChild(_tunnel);
 
 		_input = new VrInput { Name = "VrInput" };
 		_input.Setup(_hands);
@@ -459,6 +465,7 @@ public partial class VrRig : Node3D
 		HandleScaleKeys();
 		HandleHandKeys();
 		Calibrate();
+		DriveTunnel((float)delta);
 
 		if (!IsBound())
 		{
@@ -473,6 +480,24 @@ public partial class VrRig : Node3D
 		{
 			FollowGameCamera();
 		}
+	}
+
+	private void DriveTunnel(float delta)
+	{
+		if (!GodotObject.IsInstanceValid(_tunnel))
+		{
+			return;
+		}
+
+		bool moving = false;
+
+		if (_player is RigidBody3D body && GodotObject.IsInstanceValid(body))
+		{
+			Vector3 velocity = body.LinearVelocity;
+			moving = new Vector2(velocity.X, velocity.Z).Length() > VrSettings.TunnelingSpeed;
+		}
+
+		_tunnel.Drive(delta, moving || (_turning && VrSettings.SmoothTurn));
 	}
 
 	private void ShadowGameCamera()
@@ -1165,10 +1190,31 @@ public partial class VrRig : Node3D
 			turn = _input.TurnAxis;
 		}
 
-		if (Mathf.Abs(turn) > 0.001f)
+		float previous = _turnYaw;
+		_turning = false;
+
+		if (VrSettings.SmoothTurn)
 		{
-			float previous = _turnYaw;
-			_turnYaw = Mathf.Wrap(_turnYaw - turn * TurnSpeed * (float)delta, -Mathf.Pi, Mathf.Pi);
+			if (Mathf.Abs(turn) > 0.001f)
+			{
+				float speed = Mathf.DegToRad(VrSettings.SmoothTurnSpeed);
+				_turnYaw = Mathf.Wrap(_turnYaw - turn * speed * (float)delta, -Mathf.Pi, Mathf.Pi);
+				_turning = true;
+			}
+		}
+		else if (_snapReady && Mathf.Abs(turn) > VrSettings.SnapTurnThreshold)
+		{
+			float step = Mathf.DegToRad(VrSettings.SnapTurnAngle) * Mathf.Sign(turn);
+			_turnYaw = Mathf.Wrap(_turnYaw - step, -Mathf.Pi, Mathf.Pi);
+			_snapReady = false;
+		}
+		else if (Mathf.Abs(turn) < VrSettings.SnapTurnRelease)
+		{
+			_snapReady = true;
+		}
+
+		if (!Mathf.IsEqualApprox(previous, _turnYaw))
+		{
 			PivotAroundHead(previous, _turnYaw);
 		}
 	}

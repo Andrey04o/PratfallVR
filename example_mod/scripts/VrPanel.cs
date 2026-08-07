@@ -198,26 +198,82 @@ public partial class VrPanel : Control
 
 	private Control BuildSettings()
 	{
-		VBoxContainer page = new VBoxContainer();
-		page.AddThemeConstantOverride("separation", 22);
-		page.Alignment = BoxContainer.AlignmentMode.Center;
+		CenterContainer page = new CenterContainer();
 
-		AddToggle(page, "Camera roll on ragdoll", VrSettings.CameraRoll, value => VrSettings.CameraRoll = value);
-		AddToggle(page, "Auto grab while gripping", VrSettings.AutoGrab, value => VrSettings.AutoGrab = value);
-		AddToggle(page, "Hide controller models", VrSettings.HideControllers, value => VrSettings.HideControllers = value);
-		AddToggle(page, "Hide crosshair", VrSettings.HideCrosshair, value => VrSettings.HideCrosshair = value);
-		AddToggle(page, "Quest button glyphs", VrSettings.VrGlyphs, value => VrSettings.VrGlyphs = value);
-		AddToggle(page, "Interaction lines", VrSettings.Grab, value => VrSettings.Grab = value);
-		AddToggle(page, "Pickaxe aim line", VrSettings.PickaxeLine, value => VrSettings.PickaxeLine = value);
-		AddToggle(page, "Head tilts with headset", VrSettings.HeadTilt, value => VrSettings.HeadTilt = value);
-		AddToggle(page, "Share VR pose with players", VrSettings.NetSync, value => VrSettings.NetSync = value);
+		GridContainer grid = new GridContainer { Columns = 2 };
+		grid.AddThemeConstantOverride("h_separation", 40);
+		grid.AddThemeConstantOverride("v_separation", 18);
+		page.AddChild(grid);
+
+		AddToggle(grid, "Smooth turning", VrSettings.SmoothTurn, value => VrSettings.SmoothTurn = value);
+		AddToggle(grid, "Comfort vignette", VrSettings.Tunneling, value => VrSettings.Tunneling = value);
+
+		AddSlider(grid, "Turn speed", VrSettings.SmoothTurnSpeed, 45f, 240f, 5f, "{0:0} °/s",
+			value => VrSettings.SmoothTurnSpeed = value);
+		AddSlider(grid, "Snap turn angle", VrSettings.SnapTurnAngle, 15f, 90f, 5f, "{0:0}°",
+			value => VrSettings.SnapTurnAngle = value);
+		AddSlider(grid, "Vignette strength", VrSettings.TunnelingStrength, 0.1f, 1f, 0.05f, "{0:0.00}",
+			value => VrSettings.TunnelingStrength = value);
+		AddSlider(grid, "Vignette speed", VrSettings.TunnelingSpeed, 0.5f, 6f, 0.1f, "{0:0.0} m/s",
+			value => VrSettings.TunnelingSpeed = value);
+
+		AddToggle(grid, "Camera roll on ragdoll", VrSettings.CameraRoll, value => VrSettings.CameraRoll = value);
+		AddToggle(grid, "Head tilts with headset", VrSettings.HeadTilt, value => VrSettings.HeadTilt = value);
+		AddToggle(grid, "Auto grab while gripping", VrSettings.AutoGrab, value => VrSettings.AutoGrab = value);
+		AddToggle(grid, "Share VR pose with players", VrSettings.NetSync, value => VrSettings.NetSync = value);
+		AddToggle(grid, "Hide controller models", VrSettings.HideControllers, value => VrSettings.HideControllers = value);
+		AddToggle(grid, "Hide crosshair", VrSettings.HideCrosshair, value => VrSettings.HideCrosshair = value);
+		AddToggle(grid, "Quest button glyphs", VrSettings.VrGlyphs, value => VrSettings.VrGlyphs = value);
+		AddToggle(grid, "Interaction lines", VrSettings.Grab, value => VrSettings.Grab = value);
+		AddToggle(grid, "Pickaxe aim line", VrSettings.PickaxeLine, value => VrSettings.PickaxeLine = value);
 
 		if (VrSettings.ShowDoubleHandOption)
 		{
-			AddToggle(page, "Two handed grabbing", VrSettings.DoubleHand, value => VrSettings.DoubleHand = value);
+			AddToggle(grid, "Two handed grabbing", VrSettings.DoubleHand, value => VrSettings.DoubleHand = value);
 		}
 
 		return page;
+	}
+
+	private static void AddSlider(
+		Control parent,
+		string text,
+		float value,
+		float minimum,
+		float maximum,
+		float step,
+		string format,
+		System.Action<float> apply)
+	{
+		VBoxContainer cell = new VBoxContainer();
+		cell.CustomMinimumSize = new Vector2(740f, 0f);
+		cell.AddThemeConstantOverride("separation", 4);
+		parent.AddChild(cell);
+
+		HBoxContainer header = new HBoxContainer();
+		cell.AddChild(header);
+
+		Label caption = AddLabel(header, text, 38, Colors.White);
+		caption.HorizontalAlignment = HorizontalAlignment.Left;
+		caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+
+		Label readout = AddLabel(header, string.Format(format, value), 38, Dim);
+		readout.HorizontalAlignment = HorizontalAlignment.Right;
+
+		HSlider slider = new HSlider
+		{
+			MinValue = minimum,
+			MaxValue = maximum,
+			Step = step,
+			Value = value
+		};
+		slider.CustomMinimumSize = new Vector2(0f, 48f);
+		slider.ValueChanged += changed =>
+		{
+			apply((float)changed);
+			readout.Text = string.Format(format, (float)changed);
+		};
+		cell.AddChild(slider);
 	}
 
 	private Control BuildCalibration()
@@ -380,9 +436,8 @@ public partial class VrPanel : Control
 			Text = text,
 			ButtonPressed = value
 		};
-		toggle.CustomMinimumSize = new Vector2(1440f, 124f);
-		toggle.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-		toggle.AddThemeFontSizeOverride("font_size", 52);
+		toggle.CustomMinimumSize = new Vector2(740f, 104f);
+		toggle.AddThemeFontSizeOverride("font_size", 40);
 		toggle.Toggled += pressed => apply(pressed);
 		parent.AddChild(toggle);
 	}
