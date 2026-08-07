@@ -186,6 +186,13 @@ public partial class VrPanel : Control
 		AddLabel(page, $"Version {Version}", 52, Dim);
 		AddLabel(page, $"Created by {Author}", 62, Colors.White);
 
+		if (!VrSmokeTest.Active)
+		{
+			AddLabel(page,
+				"To play in VR, add   --xr-mode on   to the game's launch options.",
+				44, Hint);
+		}
+
 		AddLink(page, $"GitHub  —  {GithubUrl}", GithubUrl);
 		AddLink(page, $"My other games  —  {ItchUrl}", ItchUrl);
 		AddLink(page, "Also check out my VR mod for PEAK", PeakUrl);
@@ -245,10 +252,6 @@ public partial class VrPanel : Control
 
 		AddSlider(grid, "Vignette strength", VrSettings.TunnelingStrength, 0.1f, 1f, 0.05f, "{0:0.00}",
 			value => VrSettings.TunnelingStrength = value);
-		AddSlider(grid, "Vignette speed", VrSettings.TunnelingSpeed, 0.5f, 6f, 0.1f, "{0:0.0} m/s",
-			value => VrSettings.TunnelingSpeed = value);
-		AddSlider(grid, "Vignette fall speed", VrSettings.TunnelingFallSpeed, 0.5f, 12f, 0.5f, "{0:0.0} m/s",
-			value => VrSettings.TunnelingFallSpeed = value);
 		AddSpacer(grid);
 
 		return page;
@@ -262,31 +265,17 @@ public partial class VrPanel : Control
 
 		AddToggle(page, "Make image sharper", VrSettings.SharpImage, value => VrSettings.SharpImage = value)
 			.CustomMinimumSize = new Vector2(1200f, 110f);
-		AddLabel(page,
-			"Turns off temporal antialiasing and dynamic resolution, and pins render scale to 1.0.",
-			34, Dim);
 
 		AddSlider(page, "Headset render scale", VrSettings.RenderScale, 0.6f, 2f, 0.05f, "{0:0.00}x",
 			value => VrSettings.RenderScale = value);
-		AddLabel(page,
-			"Supersamples each eye. This is the setting that actually sharpens VR —\n"
-			+ "1.25 to 1.5 is a big step up, and costs frames quadratically.",
-			34, Dim);
 
 		AddChoice(page, "Antialiasing (MSAA)",
 			new[] { "Game default", "Off", "2x", "4x", "8x" },
 			VrSettings.Msaa,
 			index => VrSettings.Msaa = index);
-		AddLabel(page,
-			"MSAA smooths edges without the blur that FXAA and TAA add.",
-			34, Dim);
 
 		AddToggle(page, "Disable HBAO", VrSettings.DisableAo, value => VrSettings.DisableAo = value)
 			.CustomMinimumSize = new Vector2(1200f, 110f);
-		AddLabel(page,
-			"Screen space ambient occlusion costs a full-resolution pass per eye.\n"
-			+ "Turning it off is the cheapest way to buy frames in the caves.",
-			34, Dim);
 
 		return page;
 	}
