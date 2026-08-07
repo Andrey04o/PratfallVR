@@ -206,6 +206,7 @@ public partial class VrGrab : Node3D
 
 		BuildAreas();
 		Defuse();
+		LatchOnInteraction();
 
 		bool blockRight = false;
 
@@ -272,17 +273,7 @@ public partial class VrGrab : Node3D
 			&& !InTrigger(_activeHand)
 			&& !VanillaTargetIsPickable();
 
-		if (InteractionInProgress())
-		{
-			if (_input.GripLeft)
-			{
-				_latched[0] = true;
-			}
-			if (_input.GripRight)
-			{
-				_latched[1] = true;
-			}
-		}
+		LatchOnInteraction();
 
 		DrawLine(right: false);
 	}
@@ -498,6 +489,23 @@ public partial class VrGrab : Node3D
 
 		return _interaction.Get(WaitForInteractionUp).AsBool()
 			|| _interaction.Get(InteractionDuration).AsDouble() > 0.0;
+	}
+
+	private void LatchOnInteraction()
+	{
+		if (!InteractionInProgress())
+		{
+			return;
+		}
+
+		if (_input.GripLeft)
+		{
+			_latched[0] = true;
+		}
+		if (_input.GripRight)
+		{
+			_latched[1] = true;
+		}
 	}
 
 	private void HandlePrimaryAction(bool right, bool grip)

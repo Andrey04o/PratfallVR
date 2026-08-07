@@ -41,6 +41,7 @@ public static class VrSettings
 	public static bool CameraRoll = true;
 	public static float CameraRollStrength = 1f;
 
+	public static bool SpectatorLook = true;
 	public static bool NetSync = true;
 	public static float NetSyncRate = 20f;
 	public static float NetSyncSmoothing = 14f;

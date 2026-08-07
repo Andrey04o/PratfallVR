@@ -14,6 +14,7 @@ public partial class VrNetSync : Node
 		public float Roll;
 		public float Age;
 		public bool Snap;
+		public bool Active;
 	}
 
 	private const ushort PoseEventId = 40010;
@@ -27,6 +28,7 @@ public partial class VrNetSync : Node
 	private double _sinceSend;
 	private bool _listening;
 	private bool _sent;
+	private bool _active = true;
 
 	public static VrNetSync Instance { get; private set; }
 
@@ -43,6 +45,11 @@ public partial class VrNetSync : Node
 	public void SetRoll(float roll)
 	{
 		_roll = roll;
+	}
+
+	public void SetActive(bool active)
+	{
+		_active = active;
 	}
 
 	public override void _Ready()
@@ -122,6 +129,7 @@ public partial class VrNetSync : Node
 		VrPoseEvent pose = new VrPoseEvent
 		{
 			NetId = _player.NetworkComponent.NetworkId,
+			Active = _active,
 			Roll = _roll,
 			LeftPosition = left.Origin,
 			LeftRotation = left.Basis.Orthonormalized().GetRotationQuaternion(),
@@ -156,6 +164,15 @@ public partial class VrNetSync : Node
 		Remote remote = Attach(player);
 		if (remote == null)
 		{
+			return;
+		}
+
+		remote.Active = pose.Active;
+		remote.Age = 0f;
+
+		if (!pose.Active)
+		{
+			remote.Snap = true;
 			return;
 		}
 
@@ -243,7 +260,7 @@ public partial class VrNetSync : Node
 			}
 
 			remote.Age += delta;
-			if (remote.Age > Timeout)
+			if (remote.Age > Timeout || !remote.Active)
 			{
 				remote.Ik.Suspended = true;
 				remote.Ik.SetHeadRoll(Vector3.Forward, 0f);

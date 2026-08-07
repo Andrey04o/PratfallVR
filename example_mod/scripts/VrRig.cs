@@ -710,6 +710,7 @@ public partial class VrRig : Node3D
 				_headReference = 0f;
 				_calibrated = false;
 				Attach();
+				_netSync?.SetActive(true);
 				GD.Print("[PratfallVR] left spectator mode");
 			}
 			return false;
@@ -720,6 +721,7 @@ public partial class VrRig : Node3D
 			_spectator = camera;
 			Detach();
 			ShowBody(true);
+			_netSync?.SetActive(false);
 			GD.Print("[PratfallVR] entered spectator mode");
 		}
 
@@ -737,6 +739,12 @@ public partial class VrRig : Node3D
 		Basis yaw = Basis.FromEuler(new Vector3(0f, Mathf.Atan2(-forward.X, -forward.Z), 0f), EulerOrder.Yxz);
 
 		_origin.GlobalTransform = new Transform3D(yaw, target.Origin - yaw * _camera.Position);
+
+		if (VrSettings.SpectatorLook && IsBound())
+		{
+			WriteHeadRotation();
+		}
+
 		return true;
 	}
 
@@ -860,6 +868,11 @@ public partial class VrRig : Node3D
 			return;
 		}
 
+		WriteHeadRotation();
+	}
+
+	private void WriteHeadRotation()
+	{
 		Vector3 euler = _camera.GlobalBasis.Orthonormalized().GetEuler(EulerOrder.Yxz);
 		float pitch = Mathf.Clamp(-euler.X, -PitchLimit, PitchLimit);
 		float yaw = Mathf.Wrap(euler.Y + Mathf.Pi, -Mathf.Pi, Mathf.Pi);

@@ -3,6 +3,7 @@ using Godot;
 public struct VrPoseEvent : INetworkEvent
 {
 	public NetworkId NetId;
+	public bool Active;
 	public float Roll;
 	public Vector3 LeftPosition;
 	public Quaternion LeftRotation;
@@ -17,6 +18,7 @@ public struct VrPoseEvent : INetworkEvent
 	public void Serialize(ByteBufferWriter writer)
 	{
 		writer.Write(NetId);
+		writer.Write(Active);
 		writer.Write(Roll);
 		writer.Write(LeftPosition);
 		writer.Write(LeftRotation);
@@ -27,6 +29,7 @@ public struct VrPoseEvent : INetworkEvent
 	public void Deserialize(ByteBufferReader reader)
 	{
 		NetId = reader.ReadNetworkId();
+		Active = reader.ReadBoolean();
 		Roll = reader.ReadSingle();
 		LeftPosition = reader.ReadVector3();
 		LeftRotation = reader.ReadQuaternion();
