@@ -52,6 +52,7 @@ public static class VrSettings
 	public static bool Tunneling = false;
 	public static float TunnelingStrength = 0.6f;
 	public static float TunnelingSpeed = 1.5f;
+	public static float TunnelingFallSpeed = 3f;
 	public static float TunnelingFadeIn = 0.3f;
 	public static float TunnelingFadeOut = 1f;
 	public static float TunnelingHold = 0.35f;
@@ -96,6 +97,7 @@ public static class VrSettings
 	public static bool HideControllers = true;
 	public static bool HideCrosshair = true;
 	public static bool HidePrompts = false;
+	public static bool FocusOnStart = true;
 	public static int HandUiInterval = 2;
 	public const uint UiLayer = 1u << 17;
 	public static bool VrGlyphs = true;

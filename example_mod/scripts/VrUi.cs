@@ -326,6 +326,8 @@ void fragment() {
 
 	public override void _Process(double delta)
 	{
+		ulong profile = VrProfile.Begin();
+
 		if (!GodotObject.IsInstanceValid(_camera) || !GodotObject.IsInstanceValid(_surface))
 		{
 			return;
@@ -349,8 +351,9 @@ void fragment() {
 		}
 
 		ThrottleViewport(menuMode);
-		ReportPerformance();
 		PruneAdoptions();
+		VrProfile.End("vr-ui", profile);
+		ReportPerformance();
 	}
 
 	private void ThrottleViewport(bool menuMode)
@@ -380,11 +383,26 @@ void fragment() {
 		}
 
 		_fpsCountdown = ReportInterval;
-		GD.Print($"[PratfallVR] fps {Engine.GetFramesPerSecond()} menu {_menuMode} "
+
+		float speed = 0f;
+		if (Player.LocalPlayer is RigidBody3D body && GodotObject.IsInstanceValid(body))
+		{
+			Vector3 velocity = body.LinearVelocity;
+			speed = new Vector2(velocity.X, velocity.Z).Length();
+		}
+
+		GD.Print($"[PratfallVR] fps {Engine.GetFramesPerSecond()} "
+			+ $"focused {DisplayServer.WindowIsFocused()} menu {_menuMode} "
 			+ $"process {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0:F2}ms "
 			+ $"physics {Performance.GetMonitor(Performance.Monitor.TimePhysicsProcess) * 1000.0:F2}ms "
 			+ $"draws {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} "
-			+ $"prims {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)}");
+			+ $"prims {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} "
+			+ $"speed {speed:F2}");
+
+		if (VrProfile.Enabled)
+		{
+			GD.Print($"[PratfallVR] profile {VrProfile.Report()}");
+		}
 	}
 
 	public static bool IsMenuMode()

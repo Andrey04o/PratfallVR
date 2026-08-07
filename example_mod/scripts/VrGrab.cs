@@ -204,6 +204,8 @@ public partial class VrGrab : Node3D
 			return;
 		}
 
+		ulong profile = VrProfile.Begin();
+
 		BuildAreas();
 		Defuse();
 		LatchOnInteraction();
@@ -276,6 +278,7 @@ public partial class VrGrab : Node3D
 		LatchOnInteraction();
 
 		DrawLine(right: false);
+		VrProfile.End("grab", profile);
 	}
 
 	public bool TryGrabNearest(bool right)

@@ -149,6 +149,7 @@ public partial class VrRig : Node3D
 
 		GD.Print($"[PratfallVR] physics interpolation: {ProjectSettings.GetSetting("physics/common/physics_interpolation", false)}");
 		LogTrackers();
+		FocusWindow();
 		GD.Print("[PratfallVR] rig ready");
 	}
 
@@ -462,6 +463,9 @@ public partial class VrRig : Node3D
 
 	public override void _Process(double delta)
 	{
+		ulong profile = VrProfile.Begin();
+		VrProfile.Frame();
+
 		ShadowGameCamera();
 		HandleScaleKeys();
 		HandleHandKeys();
@@ -487,6 +491,21 @@ public partial class VrRig : Node3D
 		{
 			FollowGameCamera();
 		}
+
+		VrProfile.End("rig", profile);
+	}
+
+	private void FocusWindow()
+	{
+		if (!VrSettings.FocusOnStart)
+		{
+			return;
+		}
+
+		DisplayServer.WindowMoveToForeground();
+		GetTree().Root.GrabFocus();
+
+		GD.Print($"[PratfallVR] window pulled to foreground, focused {DisplayServer.WindowIsFocused()}");
 	}
 
 	private static void HideCrosshair()
@@ -515,7 +534,11 @@ public partial class VrRig : Node3D
 		if (_player is RigidBody3D body && GodotObject.IsInstanceValid(body))
 		{
 			Vector3 velocity = body.LinearVelocity;
-			moving = new Vector2(velocity.X, velocity.Z).Length() > VrSettings.TunnelingSpeed;
+			float horizontal = new Vector2(velocity.X, velocity.Z).Length();
+			float vertical = Mathf.Abs(velocity.Y);
+
+			moving = horizontal > VrSettings.TunnelingSpeed
+				|| vertical > VrSettings.TunnelingFallSpeed;
 		}
 
 		_tunnel.Drive(delta, moving || (_turning && VrSettings.SmoothTurn));

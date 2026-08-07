@@ -6,17 +6,22 @@ public partial class VrTunnel : MeshInstance3D
 	private const float Span = 3f;
 	private const int Priority = 96;
 
+	private const float ClearRadius = 0.35f;
+	private const float DarkRadius = 0.70f;
+	private const float MaxClose = 7f;
+
 	private const string ShaderCode = @"
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, blend_mix;
 
-uniform float amount = 0.0;
+uniform float tiling = 1.0;
+uniform float clear_radius = 0.35;
+uniform float dark_radius = 0.70;
 
 void fragment() {
-	float r = length(UV - vec2(0.5)) * 2.0;
-	float clear = mix(1.6, 0.15, amount);
+	float r = length(UV - vec2(0.5)) * 2.0 * tiling;
 	ALBEDO = vec3(0.0);
-	ALPHA = smoothstep(clear, clear + 0.35, r);
+	ALPHA = smoothstep(clear_radius, dark_radius, r);
 }
 ";
 
@@ -39,6 +44,8 @@ void fragment() {
 			Shader = new Shader { Code = ShaderCode },
 			RenderPriority = Priority
 		};
+		_material.SetShaderParameter("clear_radius", ClearRadius);
+		_material.SetShaderParameter("dark_radius", DarkRadius);
 		MaterialOverride = _material;
 	}
 
@@ -68,7 +75,8 @@ void fragment() {
 
 		if (visible)
 		{
-			_material.SetShaderParameter("amount", _current * Mathf.Clamp(VrSettings.TunnelingStrength, 0f, 1f));
+			float maxTiling = Mathf.Lerp(1f, MaxClose, Mathf.Clamp(VrSettings.TunnelingStrength, 0f, 1f));
+			_material.SetShaderParameter("tiling", Mathf.Lerp(1f, maxTiling, _current));
 		}
 	}
 }

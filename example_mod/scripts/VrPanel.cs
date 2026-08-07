@@ -245,6 +245,9 @@ public partial class VrPanel : Control
 			value => VrSettings.TunnelingStrength = value);
 		AddSlider(grid, "Vignette speed", VrSettings.TunnelingSpeed, 0.5f, 6f, 0.1f, "{0:0.0} m/s",
 			value => VrSettings.TunnelingSpeed = value);
+		AddSlider(grid, "Vignette fall speed", VrSettings.TunnelingFallSpeed, 0.5f, 12f, 0.5f, "{0:0.0} m/s",
+			value => VrSettings.TunnelingFallSpeed = value);
+		AddSpacer(grid);
 
 		return page;
 	}

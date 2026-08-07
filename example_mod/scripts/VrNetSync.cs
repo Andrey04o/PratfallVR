@@ -97,6 +97,7 @@ public partial class VrNetSync : Node
 
 	public override void _Process(double delta)
 	{
+		ulong profile = VrProfile.Begin();
 		Listen(VrSettings.NetSync);
 
 		if (VrSettings.NetSync)
@@ -110,6 +111,7 @@ public partial class VrNetSync : Node
 		}
 
 		Drive((float)delta);
+		VrProfile.End("net-sync", profile);
 	}
 
 	private void Send()

@@ -103,6 +103,8 @@ public partial class VrHandUi : Node3D
 
 	public override void _Process(double delta)
 	{
+		ulong profile = VrProfile.Begin();
+
 		if (_adopted && !GodotObject.IsInstanceValid(_hudRoot))
 		{
 			Release();
@@ -115,6 +117,8 @@ public partial class VrHandUi : Node3D
 
 		UpdatePanel();
 		Throttle();
+
+		VrProfile.End(_adopted ? Name : $"{Name}(adopting)", profile);
 	}
 
 	private void Throttle()
