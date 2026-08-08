@@ -405,6 +405,12 @@ void fragment() {
 		}
 	}
 
+	public bool PointerOnPanel { get; private set; }
+
+	public Vector2 PointerPixel { get; private set; }
+
+	public Vector3 PointerHit { get; private set; }
+
 	public static bool IsMenuMode()
 	{
 		return InputManager.IsCursorVisible || !GodotObject.IsInstanceValid(Player.LocalPlayer);
@@ -564,6 +570,10 @@ void fragment() {
 
 		Vector2 pointer = new Vector2(u * _size.X, v * _size.Y);
 
+		PointerOnPanel = true;
+		PointerPixel = pointer;
+		PointerHit = hit;
+
 		InputEventMouseMotion motion = new InputEventMouseMotion
 		{
 			Position = pointer,
@@ -588,6 +598,8 @@ void fragment() {
 
 	private void MissedPanel()
 	{
+		PointerOnPanel = false;
+
 		if (!GodotObject.IsInstanceValid(_hands))
 		{
 			return;

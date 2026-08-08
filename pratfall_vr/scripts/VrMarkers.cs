@@ -10,6 +10,7 @@ public partial class VrMarkers : Node3D
 		public Node3D Root;
 		public Label3D Label;
 		public int LastDistance = -1;
+		public bool LastEnabled;
 	}
 
 	private const int DiscoverInterval = 10;
@@ -19,6 +20,7 @@ public partial class VrMarkers : Node3D
 
 	private readonly Dictionary<HudMarkerComponent, Entry> _entries = new Dictionary<HudMarkerComponent, Entry>();
 	private readonly List<HudMarkerComponent> _stale = new List<HudMarkerComponent>();
+	private readonly HashSet<ulong> _rejected = new HashSet<ulong>();
 
 	private Action<HudMarkerComponent> _discover;
 	private XRCamera3D _camera;
@@ -97,6 +99,7 @@ public partial class VrMarkers : Node3D
 		Control source = marker.Control;
 		if (!GodotObject.IsInstanceValid(source))
 		{
+			Reject(marker, "no control");
 			return;
 		}
 
@@ -105,14 +108,28 @@ public partial class VrMarkers : Node3D
 
 		if (icons.Count == 0)
 		{
+			Reject(marker, "no visible icons");
 			return;
 		}
 
-		float height = source.Size.Y > 1f ? source.Size.Y : icons[0].Size.Y;
+		Rect2 bounds = new Rect2();
+		bool first = true;
+
+		foreach (TextureRect icon in icons)
+		{
+			Rect2 rect = RectIn(source, icon);
+			bounds = first ? rect : bounds.Merge(rect);
+			first = false;
+		}
+
+		float height = bounds.Size.Y;
 		if (height < 1f)
 		{
+			Reject(marker, "zero size");
 			return;
 		}
+
+		Vector2 origin = bounds.Position + bounds.Size * 0.5f;
 
 		Node3D root = new Node3D
 		{
@@ -129,7 +146,7 @@ public partial class VrMarkers : Node3D
 		{
 			TextureRect icon = icons[i];
 			Rect2 rect = RectIn(source, icon);
-			Vector2 centre = rect.Position + rect.Size * 0.5f - source.Size * 0.5f;
+			Vector2 centre = rect.Position + rect.Size * 0.5f - origin;
 
 			Sprite3D sprite = new Sprite3D
 			{
@@ -174,12 +191,20 @@ public partial class VrMarkers : Node3D
 		_entries[marker] = entry;
 
 		GD.Print($"[PratfallVR] marker '{marker.Name}' {icons.Count} layers [{layers}] "
-			+ $"height {height} distance label {marker.ShowDistance}");
+			+ $"bounds {bounds.Size} distance label {marker.ShowDistance}");
+	}
+
+	private void Reject(HudMarkerComponent marker, string reason)
+	{
+		if (_rejected.Add(marker.GetInstanceId()))
+		{
+			GD.Print($"[PratfallVR] marker '{marker.Name}' skipped: {reason}");
+		}
 	}
 
 	private static void Collect(Node node, List<TextureRect> icons)
 	{
-		if (node is TextureRect rect && rect.Texture != null && rect.Visible && rect.Size.Y > 1f)
+		if (node is TextureRect rect && rect.Texture != null && rect.Visible)
 		{
 			icons.Add(rect);
 		}
@@ -200,7 +225,23 @@ public partial class VrMarkers : Node3D
 			current = current.GetParent() as Control;
 		}
 
-		return new Rect2(position, node.Size);
+		return new Rect2(position, Extent(node));
+	}
+
+	private static Vector2 Extent(Control node)
+	{
+		if (node.Size.Y > 1f && node.Size.X > 1f)
+		{
+			return node.Size;
+		}
+
+		if (node is TextureRect rect && rect.Texture != null)
+		{
+			return rect.Texture.GetSize();
+		}
+
+		Vector2 minimum = node.GetCombinedMinimumSize();
+		return minimum.Y > 1f ? minimum : Vector2.One;
 	}
 
 	private void Place()
@@ -224,6 +265,13 @@ public partial class VrMarkers : Node3D
 				continue;
 			}
 
+			if (entry.Marker.Enabled != entry.LastEnabled)
+			{
+				entry.LastEnabled = entry.Marker.Enabled;
+				GD.Print($"[PratfallVR] marker '{entry.Marker.Name}' enabled {entry.LastEnabled} "
+					+ $"at {_player.GlobalPosition.DistanceTo(entry.Marker.GlobalPosition):F1} m");
+			}
+
 			if (!ShouldShow(entry.Marker))
 			{
 				entry.Root.Visible = false;
@@ -232,7 +280,7 @@ public partial class VrMarkers : Node3D
 
 			Vector3 position = entry.Marker.GlobalPosition;
 			float distance = eye.DistanceTo(position);
-			float scale = VrSettings.MarkerScale * Mathf.Clamp(distance, VrSettings.MarkerNear, VrSettings.MarkerFar);
+			float scale = AngularSize(distance);
 
 			entry.Root.GlobalTransform = new Transform3D(facing.Scaled(Vector3.One * scale), position);
 			entry.Root.Visible = true;
@@ -271,6 +319,12 @@ public partial class VrMarkers : Node3D
 
 		entry.LastDistance = units;
 		entry.Label.Text = SettingsManager.Current.General.UseMetricUnits ? $"{units}m" : $"{units}ft";
+	}
+
+	private static float AngularSize(float distance)
+	{
+		return 2f * Mathf.Max(distance, VrSettings.MarkerNear)
+			* Mathf.Tan(Mathf.DegToRad(VrSettings.MarkerAngle) * 0.5f);
 	}
 
 	private bool ShouldShow(HudMarkerComponent marker)

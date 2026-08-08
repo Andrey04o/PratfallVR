@@ -140,7 +140,7 @@ public partial class VrRig : Node3D
 		AddChild(_markers);
 
 		_menuDog = new VrMenuDog { Name = "VrMenuDog" };
-		_menuDog.Setup(_hands);
+		_menuDog.Setup(_hands, _ui, _camera);
 		AddChild(_menuDog);
 
 		_netSync = VrNetSync.Instance;

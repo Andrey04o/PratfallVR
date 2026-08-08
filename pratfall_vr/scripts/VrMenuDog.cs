@@ -5,13 +5,20 @@ public partial class VrMenuDog : Node3D
 	private const int SearchInterval = 30;
 
 	private VrHands _hands;
+	private VrUi _ui;
+	private XRCamera3D _camera;
 	private LookAtMousePositionComponent _look;
+	private MainMenuDogAnimationController _animations;
+	private DogAnimationState _state = DogAnimationState.Idle;
 	private bool _taken;
+	private bool _animationsTaken;
 	private int _frame;
 
-	public void Setup(VrHands hands)
+	public void Setup(VrHands hands, VrUi ui, XRCamera3D camera)
 	{
 		_hands = hands;
+		_ui = ui;
+		_camera = camera;
 	}
 
 	public override void _Ready()
@@ -30,13 +37,15 @@ public partial class VrMenuDog : Node3D
 				return;
 			}
 
-			_look = Find(GetTree().Root);
+			_look = Find<LookAtMousePositionComponent>(GetTree().Root);
 			if (!GodotObject.IsInstanceValid(_look))
 			{
 				return;
 			}
 
-			GD.Print($"[PratfallVR] menu dog found under {_look.GetParent()?.Name}");
+			_animations = Find<MainMenuDogAnimationController>(GetTree().Root);
+			GD.Print($"[PratfallVR] menu dog found under {_look.GetParent()?.Name}, "
+				+ $"hover controller {GodotObject.IsInstanceValid(_animations)}");
 		}
 
 		if (!_taken)
@@ -45,32 +54,115 @@ public partial class VrMenuDog : Node3D
 			_taken = true;
 		}
 
+		if (!_animationsTaken && GodotObject.IsInstanceValid(_animations))
+		{
+			_animations.ProcessMode = ProcessModeEnum.Disabled;
+			_animationsTaken = true;
+		}
+
 		Aim(delta);
+		Hover();
 	}
 
 	private void Aim(double delta)
 	{
-		if (!GodotObject.IsInstanceValid(_look.EyeTarget) || !_hands.TryGetRay(out Vector3 origin, out Vector3 direction))
+		if (!GodotObject.IsInstanceValid(_look.EyeTarget) || !GodotObject.IsInstanceValid(_camera))
 		{
 			return;
 		}
 
-		Vector3 target = origin + direction * _look.Distance;
+		if (!TryGetCursor(out Vector3 cursor))
+		{
+			return;
+		}
+
+		Vector3 eye = _camera.GlobalPosition;
+		Vector3 direction = cursor - eye;
+		if (direction.LengthSquared() < 0.0001f)
+		{
+			return;
+		}
+
+		Vector3 target = eye + direction.Normalized() * _look.Distance;
+
 		_look.EyeTarget.GlobalPosition = _look.EyeTarget.GlobalPosition.Lerp(
 			target,
 			Mathf.Min(_look.LerpSpeed * (float)delta, 1f));
 	}
 
-	private static LookAtMousePositionComponent Find(Node node)
+	private bool TryGetCursor(out Vector3 cursor)
 	{
-		if (node is LookAtMousePositionComponent look)
+		if (GodotObject.IsInstanceValid(_ui) && _ui.PointerOnPanel)
 		{
-			return look;
+			cursor = _ui.PointerHit;
+			return true;
+		}
+
+		if (_hands.TryGetRay(out Vector3 origin, out Vector3 direction))
+		{
+			cursor = origin + direction * _look.Distance;
+			return true;
+		}
+
+		cursor = Vector3.Zero;
+		return false;
+	}
+
+	private void Hover()
+	{
+		if (!_animationsTaken || !GodotObject.IsInstanceValid(_animations) || !MenuDogAnimationsComponent.Instance.IsValid())
+		{
+			return;
+		}
+
+		DogAnimationState wanted = DogAnimationState.Idle;
+
+		if (GodotObject.IsInstanceValid(_ui) && _ui.PointerOnPanel)
+		{
+			Vector2 pointer = _ui.PointerPixel;
+
+			if (Covers(_animations.HostButton, pointer)
+				|| Covers(_animations.LocalButton, pointer)
+				|| Covers(_animations.JoinButton, pointer))
+			{
+				wanted = DogAnimationState.Happy;
+			}
+			else if (Covers(_animations.QuitButton, pointer))
+			{
+				wanted = DogAnimationState.Sad;
+			}
+			else if (Covers(_animations.PetControl, pointer))
+			{
+				wanted = DogAnimationState.Pet;
+			}
+		}
+
+		if (wanted == _state)
+		{
+			return;
+		}
+
+		_state = wanted;
+		MenuDogAnimationsComponent.Instance.PlayAnimation(wanted);
+	}
+
+	private static bool Covers(Control control, Vector2 point)
+	{
+		return GodotObject.IsInstanceValid(control)
+			&& control.IsVisibleInTree()
+			&& control.GetGlobalRect().HasPoint(point);
+	}
+
+	private static T Find<T>(Node node) where T : Node
+	{
+		if (node is T match)
+		{
+			return match;
 		}
 
 		foreach (Node child in node.GetChildren())
 		{
-			LookAtMousePositionComponent found = Find(child);
+			T found = Find<T>(child);
 			if (found != null)
 			{
 				return found;

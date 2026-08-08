@@ -92,18 +92,16 @@ public static class VrSettings
 	public static float ThrowAngularScale = 0.8f;
 
 	public static string HonkIcon = "HornFakeSlot";
-	public static float HonkDuration = 0.4f;
 	public static float HonkIconScale = 2f;
 	public static bool HideControllers = true;
 	public static bool HideCrosshair = true;
 	public static bool HidePrompts = false;
 	public static bool Markers = true;
-	public static float MarkerScale = 0.03f;
-	public static float MarkerNear = 2f;
-	public static float MarkerFar = 30f;
+	public static float MarkerAngle = 4f;
+	public static float MarkerNear = 1f;
 	public static bool FocusOnStart = true;
 	public static bool SharpImage = true;
-	public static bool DisableAo = false;
+	public static bool DisableAo = true;
 	public static float RenderScale = 1f;
 	public static int Msaa = 0;
 	public static int HandUiInterval = 2;

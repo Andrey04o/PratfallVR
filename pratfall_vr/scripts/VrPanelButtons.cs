@@ -85,7 +85,8 @@ public partial class VrPanelButtons : Node3D
 		bool pressed = _hands.PointerJustPressed;
 		if (pressed && !_pressed)
 		{
-			_player.PlayerHonkComponent?.DoHonk(VrSettings.HonkDuration);
+			PlayerHonkComponent honk = _player.PlayerHonkComponent;
+			honk?.DoHonk(honk.VisibleThroughWallDuration);
 		}
 		_pressed = pressed;
 	}

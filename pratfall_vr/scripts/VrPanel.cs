@@ -287,7 +287,7 @@ public partial class VrPanel : Control
 			VrSettings.Msaa,
 			index => VrSettings.Msaa = index);
 
-		AddToggle(page, "Disable HBAO", VrSettings.DisableAo, value => VrSettings.DisableAo = value)
+		AddToggle(page, "Disable Ambient Occlusion", VrSettings.DisableAo, value => VrSettings.DisableAo = value)
 			.CustomMinimumSize = new Vector2(1200f, 110f);
 
 		return page;
