@@ -1,9 +1,8 @@
 {
   "Name": "Pratfall VR",
   "Version": "1.0.0",
-  "Description": "Roomscale VR for Pratfall. Motion controls, hand tracking, comfort options and a VR settings panel.",
+  "Description": "Digging down in VR",
   "Author": "Andrey04o",
   "Assembly": "PratfallVR.dll",
-  "Tags": ["VR", "OpenXR"],
   "AutoLoad": true
 }

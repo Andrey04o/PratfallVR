@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://coctudsdix47p"]
 
-[ext_resource type="Script" uid="uid://cwh7exs77n68h" path="res://example_mod/scenes/vr_layout.gd" id="1_layout"]
+[ext_resource type="Script" uid="uid://cwh7exs77n68h" path="res://pratfall_vr/scenes/vr_layout.gd" id="1_layout"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_hand"]
 albedo_color = Color(0.35, 0.35, 0.4, 1)
