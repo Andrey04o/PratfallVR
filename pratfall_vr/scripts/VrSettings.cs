@@ -119,26 +119,26 @@ public static class VrSettings
 	public static float PromptUp = 0.07f;
 	public static float PromptForward = 0.05f;
 	public static Vector3 LeftPanelOffset = new Vector3(-0.044f, 0f, 0.03f);
-	public static Vector3 LeftPanelEuler = FromColumns(
+	public static Vector3 LeftPanelEuler = FromRows(
 		0.1048464f, -0.3151797f, -0.94322276f,
 		0.29772738f, -0.8950013f, 0.33216116f,
 		-0.9488759f, -0.31564912f, -4.1229576e-08f);
 
 	public static Vector3 RightPanelOffset = new Vector3(0.044178963f, 0f, 0.029522583f);
-	public static Vector3 RightPanelEuler = FromColumns(
+	public static Vector3 RightPanelEuler = FromRows(
 		0.105149366f, 0.31537366f, 0.94312406f,
 		-0.29830533f, -0.89470506f, 0.3324409f,
 		0.948661f, -0.31629488f, -2.7651378e-08f);
 
-	private static Vector3 FromColumns(
+	private static Vector3 FromRows(
 		float xx, float xy, float xz,
 		float yx, float yy, float yz,
 		float zx, float zy, float zz)
 	{
 		Basis basis = new Basis(
-			new Vector3(xx, xy, xz),
-			new Vector3(yx, yy, yz),
-			new Vector3(zx, zy, zz)).Orthonormalized();
+			new Vector3(xx, yx, zx),
+			new Vector3(xy, yy, zy),
+			new Vector3(xz, yz, zz)).Orthonormalized();
 
 		Vector3 euler = basis.GetEuler(EulerOrder.Yxz);
 		return new Vector3(Mathf.RadToDeg(euler.X), Mathf.RadToDeg(euler.Y), Mathf.RadToDeg(euler.Z));
