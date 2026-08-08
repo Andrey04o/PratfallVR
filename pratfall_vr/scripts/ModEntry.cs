@@ -7,6 +7,7 @@ public static class ModEntry
 	private static VrUiInspector _inspector;
 	private static VrMenuButton _menuButton;
 	private static VrNetSync _netSync;
+	private static VrPhotoCamera _photo;
 
 	public static void ModInit()
 	{
@@ -26,6 +27,7 @@ public static class ModEntry
 				return;
 			}
 
+			AttachPhotoCamera();
 			AttachRig();
 		}
 		catch (Exception e)
@@ -61,6 +63,12 @@ public static class ModEntry
 				_netSync.QueueFree();
 			}
 			_netSync = null;
+
+			if (GodotObject.IsInstanceValid(_photo))
+			{
+				_photo.QueueFree();
+			}
+			_photo = null;
 
 			VrSmokeTest.Shutdown();
 			GD.Print("[PratfallVR] unloaded");
@@ -103,6 +111,17 @@ public static class ModEntry
 
 		_netSync = new VrNetSync { Name = "VrNetSync" };
 		Game.RootNode.AddChild(_netSync);
+	}
+
+	private static void AttachPhotoCamera()
+	{
+		if (!GodotObject.IsInstanceValid(Game.RootNode))
+		{
+			return;
+		}
+
+		_photo = new VrPhotoCamera { Name = "VrPhotoCamera" };
+		Game.RootNode.AddChild(_photo);
 	}
 
 	private static void AttachRig()

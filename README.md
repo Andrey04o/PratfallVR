@@ -60,5 +60,5 @@ Hand and panel positions are authored in `pratfall_vr/scenes/vr_layout.tscn` —
 
 # See also
 
-- [Mirror in Lobby](https://github.com/Andrey04o/MirrorInLobby) — a full length mirror in the hub, so you can look at your character
+- [Mirror in Park](https://github.com/Andrey04o/Pratfall-MirrorInPark) — a mirror in the park
 - [PeakVR](https://github.com/Andrey04o/PeakVR) — the same mod, but for PEAK :)

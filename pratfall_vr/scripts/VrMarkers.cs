@@ -159,7 +159,8 @@ public partial class VrMarkers : Node3D
 				RenderPriority = Priority + i,
 				Modulate = icon.Modulate * icon.SelfModulate,
 				PixelSize = rect.Size.Y / height / Mathf.Max(icon.Texture.GetHeight(), 1),
-				Position = new Vector3(centre.X / height, -centre.Y / height, i * 0.001f)
+				Position = new Vector3(centre.X / height, -centre.Y / height, i * 0.001f),
+				Layers = VrSettings.UiLayer
 			};
 			root.AddChild(sprite);
 
@@ -183,6 +184,7 @@ public partial class VrMarkers : Node3D
 				OutlineSize = 24,
 				PixelSize = 1f / 96f,
 				Position = new Vector3(0f, -0.75f, 0f),
+				Layers = VrSettings.UiLayer,
 				Visible = false
 			};
 			root.AddChild(entry.Label);

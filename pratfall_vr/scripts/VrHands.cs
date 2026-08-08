@@ -124,6 +124,7 @@ public partial class VrHands : Node3D
 				RenderPriority = LaserPriority
 			},
 			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+			Layers = VrSettings.UiLayer,
 			Visible = false
 		};
 		aim.AddChild(laser);
@@ -147,6 +148,7 @@ public partial class VrHands : Node3D
 			Shaded = false,
 			RenderPriority = ReticlePriority,
 			TopLevel = true,
+			Layers = VrSettings.UiLayer,
 			Visible = false
 		};
 
