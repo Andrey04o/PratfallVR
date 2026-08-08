@@ -8,6 +8,7 @@ public static class VrSettings
 	private const string ScalePath = "user://pratfallvr_scale.cfg";
 	private const string SettingsPath = "user://pratfallvr_settings.cfg";
 	private const int ScaleVersion = 2;
+	private const int SettingsVersion = 2;
 	private const int PanelsVersion = 3;
 
 	public enum LinePolicy
@@ -39,7 +40,7 @@ public static class VrSettings
 	public static float RoomMaxGap = 1.2f;
 	public static float RoomCatchupSpeed = 4f;
 
-	public static bool CameraRoll = true;
+	public static bool CameraRoll = false;
 	public static float CameraRollStrength = 1f;
 
 	public static bool SpectatorLook = false;
@@ -234,6 +235,8 @@ public static class VrSettings
 		config.SetValue("graphics", "msaa", Msaa);
 		config.SetValue("graphics", "disable_ao", DisableAo);
 
+		config.SetValue("meta", "version", SettingsVersion);
+
 		config.Save(SettingsPath);
 	}
 
@@ -263,7 +266,12 @@ public static class VrSettings
 		SmoothTurn = config.GetValue("comfort", "smooth_turn", SmoothTurn).AsBool();
 		SmoothTurnSpeed = config.GetValue("comfort", "turn_speed", SmoothTurnSpeed).AsSingle();
 		SnapTurnAngle = config.GetValue("comfort", "snap_angle", SnapTurnAngle).AsSingle();
-		CameraRoll = config.GetValue("comfort", "camera_roll", CameraRoll).AsBool();
+
+		if (config.GetValue("meta", "version", 1).AsInt32() >= SettingsVersion)
+		{
+			CameraRoll = config.GetValue("comfort", "camera_roll", CameraRoll).AsBool();
+		}
+
 		Tunneling = config.GetValue("comfort", "tunneling", Tunneling).AsBool();
 		TunnelingStrength = config.GetValue("comfort", "tunneling_strength", TunnelingStrength).AsSingle();
 

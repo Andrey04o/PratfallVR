@@ -14,6 +14,12 @@ public partial class VrPanel : Control
 	private static readonly Vector2 CardSize = new Vector2(1780f, 1960f);
 	private static readonly Vector2 PageSize = new Vector2(0f, 1560f);
 
+	private const float RowWidth = 1520f;
+	private const float HalfWidth = 736f;
+	private const int ToggleFont = 50;
+	private const int SliderFont = 46;
+	private const int ButtonFont = 52;
+
 	private readonly System.Collections.Generic.List<Control> _pages = new System.Collections.Generic.List<Control>();
 	private int _calibrationTab;
 	private TabBar _tabs;
@@ -190,7 +196,7 @@ public partial class VrPanel : Control
 	private Control BuildAbout()
 	{
 		VBoxContainer page = new VBoxContainer();
-		page.AddThemeConstantOverride("separation", 16);
+		page.AddThemeConstantOverride("separation", 12);
 		page.Alignment = BoxContainer.AlignmentMode.Center;
 
 		AddLogo(page);
@@ -208,17 +214,15 @@ public partial class VrPanel : Control
 		AddLink(page, $"My other games  —  {ItchUrl}", ItchUrl);
 		AddLink(page, "Also check out my VR mod for PEAK", PeakUrl);
 
-		AddLabel(page, "Links open in your desktop web browser.", 38, Dim);
+		VBoxContainer footer = new VBoxContainer();
+		footer.AddThemeConstantOverride("separation", 2);
+		page.AddChild(footer);
 
-		AddLabel(page, "Used Assets", 50, Colors.White);
-
-		VBoxContainer credits = new VBoxContainer();
-		credits.AddThemeConstantOverride("separation", 2);
-		page.AddChild(credits);
-
-		AddLabel(credits, "VR controller FBX model — Unity VR Template", 36, Dim);
-		AddLabel(credits, "Input Prompts (1.5A) — created/distributed by Kenney (www.kenney.nl)", 36, Dim);
-		AddLabel(credits, "License: Creative Commons Zero (CC0)", 36, Dim);
+		AddLabel(footer, "Links open in your desktop web browser.", 38, Dim);
+		AddLabel(footer, "Used Assets", 50, Colors.White);
+		AddLabel(footer, "VR controller FBX model — Unity VR Template", 36, Dim);
+		AddLabel(footer, "Input Prompts (1.5A) — created/distributed by Kenney (www.kenney.nl)", 36, Dim);
+		AddLabel(footer, "License: Creative Commons Zero (CC0)", 36, Dim);
 
 		return page;
 	}
@@ -227,21 +231,18 @@ public partial class VrPanel : Control
 	{
 		CenterContainer page = new CenterContainer();
 
-		GridContainer grid = new GridContainer { Columns = 2 };
-		grid.AddThemeConstantOverride("h_separation", 40);
-		grid.AddThemeConstantOverride("v_separation", 18);
-		page.AddChild(grid);
+		VBoxContainer column = new VBoxContainer();
+		column.AddThemeConstantOverride("separation", 24);
+		page.AddChild(column);
 
-		AddToggle(grid, "Auto grab while gripping", VrSettings.AutoGrab, value => VrSettings.AutoGrab = value);
-		AddToggle(grid, "Interaction lines", VrSettings.Grab, value => VrSettings.Grab = value);
-		AddToggle(grid, "Pickaxe aim line", VrSettings.PickaxeLine, value => VrSettings.PickaxeLine = value);
-		AddToggle(grid, "Hide controller models", VrSettings.HideControllers, value => VrSettings.HideControllers = value);
-		AddToggle(grid, "Hide interaction prompts", VrSettings.HidePrompts, value => VrSettings.HidePrompts = value);
-		AddToggle(grid, "World space HUD markers", VrSettings.Markers, value => VrSettings.Markers = value);
+		AddToggle(column, "Auto grab while gripping", VrSettings.AutoGrab, value => VrSettings.AutoGrab = value);
+		AddToggle(column, "Interaction lines", VrSettings.Grab, value => VrSettings.Grab = value);
+		AddToggle(column, "Pickaxe aim line", VrSettings.PickaxeLine, value => VrSettings.PickaxeLine = value);
+		AddToggle(column, "Hide interaction prompts", VrSettings.HidePrompts, value => VrSettings.HidePrompts = value);
 
 		if (VrSettings.ShowDoubleHandOption)
 		{
-			AddToggle(grid, "Two handed grabbing", VrSettings.DoubleHand, value => VrSettings.DoubleHand = value);
+			AddToggle(column, "Two handed grabbing", VrSettings.DoubleHand, value => VrSettings.DoubleHand = value);
 		}
 
 		return page;
@@ -251,48 +252,50 @@ public partial class VrPanel : Control
 	{
 		CenterContainer page = new CenterContainer();
 
-		GridContainer grid = new GridContainer { Columns = 2 };
-		grid.AddThemeConstantOverride("h_separation", 40);
-		grid.AddThemeConstantOverride("v_separation", 26);
-		page.AddChild(grid);
+		VBoxContainer column = new VBoxContainer();
+		column.AddThemeConstantOverride("separation", 30);
+		page.AddChild(column);
 
-		AddToggle(grid, "Smooth turning", VrSettings.SmoothTurn, value => VrSettings.SmoothTurn = value);
-		AddToggle(grid, "Camera roll on ragdoll", VrSettings.CameraRoll, value => VrSettings.CameraRoll = value);
+		AddToggle(column, "Smooth turning", VrSettings.SmoothTurn, value => VrSettings.SmoothTurn = value);
 
-		AddSlider(grid, "Turn speed", VrSettings.SmoothTurnSpeed, 45f, 240f, 5f, "{0:0} °/s",
-			value => VrSettings.SmoothTurnSpeed = value);
-		AddSlider(grid, "Snap turn angle", VrSettings.SnapTurnAngle, 15f, 90f, 5f, "{0:0}°",
-			value => VrSettings.SnapTurnAngle = value);
+		HBoxContainer turning = new HBoxContainer();
+		turning.AddThemeConstantOverride("separation", 48);
+		column.AddChild(turning);
 
-		AddToggle(grid, "Comfort vignette", VrSettings.Tunneling, value => VrSettings.Tunneling = value);
-		AddSpacer(grid);
+		AddSlider(turning, "Turn speed", VrSettings.SmoothTurnSpeed, 45f, 240f, 5f, "{0:0} °/s",
+			value => VrSettings.SmoothTurnSpeed = value, HalfWidth);
+		AddSlider(turning, "Snap turn angle", VrSettings.SnapTurnAngle, 15f, 90f, 5f, "{0:0}°",
+			value => VrSettings.SnapTurnAngle = value, HalfWidth);
 
-		AddSlider(grid, "Vignette strength", VrSettings.TunnelingStrength, 0.1f, 1f, 0.05f, "{0:0.00}",
+		AddToggle(column, "Comfort vignette", VrSettings.Tunneling, value => VrSettings.Tunneling = value);
+
+		AddSlider(column, "Vignette strength", VrSettings.TunnelingStrength, 0.1f, 1f, 0.05f, "{0:0.00}",
 			value => VrSettings.TunnelingStrength = value);
-		AddSpacer(grid);
+
+		AddToggle(column, "Camera roll on ragdoll", VrSettings.CameraRoll, value => VrSettings.CameraRoll = value);
 
 		return page;
 	}
 
 	private Control BuildGraphics()
 	{
-		VBoxContainer page = new VBoxContainer();
-		page.AddThemeConstantOverride("separation", 20);
-		page.Alignment = BoxContainer.AlignmentMode.Center;
+		CenterContainer page = new CenterContainer();
 
-		AddToggle(page, "Make image sharper", VrSettings.SharpImage, value => VrSettings.SharpImage = value)
-			.CustomMinimumSize = new Vector2(1200f, 110f);
+		VBoxContainer column = new VBoxContainer();
+		column.AddThemeConstantOverride("separation", 30);
+		page.AddChild(column);
 
-		AddSlider(page, "Headset render scale", VrSettings.RenderScale, 0.6f, 2f, 0.05f, "{0:0.00}x",
+		AddToggle(column, "Make image sharper", VrSettings.SharpImage, value => VrSettings.SharpImage = value);
+
+		AddSlider(column, "Headset render scale", VrSettings.RenderScale, 0.6f, 2f, 0.05f, "{0:0.00}x",
 			value => VrSettings.RenderScale = value);
 
-		AddChoice(page, "Antialiasing (MSAA)",
+		AddChoice(column, "Antialiasing (MSAA)",
 			new[] { "Game default", "Off", "2x", "4x", "8x" },
 			VrSettings.Msaa,
 			index => VrSettings.Msaa = index);
 
-		AddToggle(page, "Disable Ambient Occlusion", VrSettings.DisableAo, value => VrSettings.DisableAo = value)
-			.CustomMinimumSize = new Vector2(1200f, 110f);
+		AddToggle(column, "Disable Ambient Occlusion", VrSettings.DisableAo, value => VrSettings.DisableAo = value);
 
 		return page;
 	}
@@ -300,16 +303,18 @@ public partial class VrPanel : Control
 	private static void AddChoice(Control parent, string text, string[] items, int selected, System.Action<int> apply)
 	{
 		VBoxContainer cell = new VBoxContainer();
-		cell.AddThemeConstantOverride("separation", 8);
+		cell.CustomMinimumSize = new Vector2(RowWidth, 0f);
+		cell.AddThemeConstantOverride("separation", 12);
 		parent.AddChild(cell);
 
-		AddLabel(cell, text, 38, Colors.White);
+		Label caption = AddLabel(cell, text, SliderFont, Colors.White);
+		caption.HorizontalAlignment = HorizontalAlignment.Left;
 
 		HBoxContainer row = new HBoxContainer
 		{
 			Alignment = BoxContainer.AlignmentMode.Center
 		};
-		row.AddThemeConstantOverride("separation", 16);
+		row.AddThemeConstantOverride("separation", 20);
 		cell.AddChild(row);
 
 		ButtonGroup group = new ButtonGroup();
@@ -324,8 +329,8 @@ public partial class VrPanel : Control
 				ButtonGroup = group,
 				ButtonPressed = i == selected
 			};
-			choice.CustomMinimumSize = new Vector2(260f, 96f);
-			choice.AddThemeFontSizeOverride("font_size", 36);
+			choice.CustomMinimumSize = new Vector2(288f, 110f);
+			choice.AddThemeFontSizeOverride("font_size", 44);
 			choice.Pressed += () =>
 			{
 				apply(index);
@@ -333,11 +338,6 @@ public partial class VrPanel : Control
 			};
 			row.AddChild(choice);
 		}
-	}
-
-	private static void AddSpacer(Control parent)
-	{
-		parent.AddChild(new Control { CustomMinimumSize = new Vector2(740f, 0f) });
 	}
 
 	private static void AddSlider(
@@ -348,26 +348,27 @@ public partial class VrPanel : Control
 		float maximum,
 		float step,
 		string format,
-		System.Action<float> apply)
+		System.Action<float> apply,
+		float width = RowWidth)
 	{
 		VBoxContainer cell = new VBoxContainer();
-		cell.CustomMinimumSize = new Vector2(740f, 0f);
-		cell.AddThemeConstantOverride("separation", 4);
+		cell.CustomMinimumSize = new Vector2(width, 0f);
+		cell.AddThemeConstantOverride("separation", 8);
 		parent.AddChild(cell);
 
 		HBoxContainer header = new HBoxContainer();
-		header.AddThemeConstantOverride("separation", 16);
+		header.AddThemeConstantOverride("separation", 20);
 		cell.AddChild(header);
 
-		Label caption = AddLabel(header, text, 38, Colors.White);
+		Label caption = AddLabel(header, text, SliderFont, Colors.White);
 		caption.AutowrapMode = TextServer.AutowrapMode.Off;
 		caption.HorizontalAlignment = HorizontalAlignment.Left;
 		caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 
-		Label readout = AddLabel(header, string.Format(format, value), 38, Dim);
+		Label readout = AddLabel(header, string.Format(format, value), SliderFont, Dim);
 		readout.AutowrapMode = TextServer.AutowrapMode.Off;
 		readout.HorizontalAlignment = HorizontalAlignment.Right;
-		readout.CustomMinimumSize = new Vector2(240f, 0f);
+		readout.CustomMinimumSize = new Vector2(280f, 0f);
 
 		HSlider slider = new HSlider
 		{
@@ -376,7 +377,7 @@ public partial class VrPanel : Control
 			Step = step,
 			Value = value
 		};
-		slider.CustomMinimumSize = new Vector2(0f, 48f);
+		slider.CustomMinimumSize = new Vector2(0f, 56f);
 		slider.ValueChanged += changed =>
 		{
 			apply((float)changed);
@@ -495,8 +496,8 @@ public partial class VrPanel : Control
 	{
 		Button button = new Button { Text = text };
 		button.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-		button.CustomMinimumSize = new Vector2(760f, 124f);
-		button.AddThemeFontSizeOverride("font_size", 46);
+		button.CustomMinimumSize = new Vector2(760f, 130f);
+		button.AddThemeFontSizeOverride("font_size", ButtonFont);
 		button.Pressed += pressed;
 		parent.AddChild(button);
 	}
@@ -539,9 +540,9 @@ public partial class VrPanel : Control
 	private static void AddLink(Control parent, string text, string url)
 	{
 		Button link = new Button { Text = text };
-		link.CustomMinimumSize = new Vector2(1560f, 124f);
+		link.CustomMinimumSize = new Vector2(1560f, 130f);
 		link.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-		link.AddThemeFontSizeOverride("font_size", 46);
+		link.AddThemeFontSizeOverride("font_size", ButtonFont);
 		link.Pressed += () => OS.ShellOpen(url);
 		parent.AddChild(link);
 	}
@@ -567,8 +568,8 @@ public partial class VrPanel : Control
 			Text = text,
 			ButtonPressed = value
 		};
-		toggle.CustomMinimumSize = new Vector2(740f, 104f);
-		toggle.AddThemeFontSizeOverride("font_size", 40);
+		toggle.CustomMinimumSize = new Vector2(RowWidth, 116f);
+		toggle.AddThemeFontSizeOverride("font_size", ToggleFont);
 		toggle.Toggled += pressed =>
 		{
 			apply(pressed);

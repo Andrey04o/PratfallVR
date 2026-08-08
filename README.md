@@ -34,8 +34,10 @@ Add this to the game's Steam launch options:
 | Stash the held item | Right **B** |
 | Catch | Left grip |
 | Pause menu | Left **Y** |
-| Honk | Point the right controller at the horn on your left wrist |
-| Pick an inventory slot | Point the right controller at the slots on your right wrist |
+
+| Honk | Select an item slot |
+| --- | --- |
+| ![Pointing the right controller at the horn on the left wrist](https://github.com/Andrey04o/PratfallVR/blob/main/HonkButton.jpeg?raw=true) | ![Pointing the left controller at the item slots on the right wrist](https://github.com/Andrey04o/PratfallVR/blob/main/SlotButton.jpeg?raw=true) |
 
 # Building from source
 
