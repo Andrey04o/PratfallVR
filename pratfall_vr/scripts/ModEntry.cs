@@ -13,6 +13,7 @@ public static class ModEntry
 		try
 		{
 			GD.Print($"[PratfallVR] loading against game version {Game.Version.GetVersion()}");
+			VrSettings.LoadSettings();
 			VrSmokeTest.Run();
 			AttachInspector(VrSmokeTest.Active ? "vr" : "flat");
 

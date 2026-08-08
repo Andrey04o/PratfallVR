@@ -78,6 +78,7 @@ public partial class VrPickaxe : Node3D
 			_hands.HideAimReticle();
 		}
 
+
 		if (GodotObject.IsInstanceValid(_pickaxe))
 		{
 			_pickaxe.ProcessMode = ProcessModeEnum.Inherit;
@@ -209,6 +210,7 @@ public partial class VrPickaxe : Node3D
 		Vector3 origin = _aim.GlobalPosition;
 		Vector3 forward = _aim.GlobalBasis.Z;
 		float range = VrSettings.PickaxeRange;
+
 
 		PhysicsRayQueryParameters3D query = new PhysicsRayQueryParameters3D
 		{

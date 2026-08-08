@@ -222,7 +222,6 @@ public partial class VrRig : Node3D
 		_rightUi.Setup(_camera, new Vector2I(1090, 620), VrSettings.RightPanelOffset, VrSettings.RightPanelEuler);
 		_rightUi.Add("GoldCoinsBox", new Vector2(195f, 0f));
 		_rightUi.Add("InventorySlots", new Vector2(13f, 140f));
-		_rightUi.Add(hud => hud.PrimaryActionProgressBar, new Vector2(300f, 330f));
 		_rightUi.Add(_ => DepthMeterUIController.Instance?.Parent, new Vector2(790f, 20f));
 		_rightUi.Add(hud => hud.ModeIcon, new Vector2(615f, 14f));
 		_rightUi.Add(hud => hud.IsSpeakingIndicator, new Vector2(705f, 14f));
@@ -235,6 +234,7 @@ public partial class VrRig : Node3D
 		_promptUi.Add(hud => hud.InteractionButtonPrompt, new Vector2(0f, 130f), Centre);
 		_promptUi.Add(hud => hud.InteractionDetailPanel, new Vector2(0f, 240f), Centre);
 		_promptUi.Add(_ => ButtonPrompBarController.Instance?.BoxContainer, new Vector2(0f, 300f), Stack);
+		_promptUi.Add(hud => hud.PrimaryActionProgressBar, new Vector2(560f, 30f));
 		_hands.Right.AddChild(_promptUi);
 
 		_panelButtons = new VrPanelButtons { Name = "VrPanelButtons" };

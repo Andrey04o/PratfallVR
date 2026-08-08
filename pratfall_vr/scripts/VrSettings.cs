@@ -6,6 +6,7 @@ public static class VrSettings
 	private const string TriggersPath = "user://pratfallvr_triggers.cfg";
 	private const string PanelsPath = "user://pratfallvr_panels.cfg";
 	private const string ScalePath = "user://pratfallvr_scale.cfg";
+	private const string SettingsPath = "user://pratfallvr_settings.cfg";
 	private const int ScaleVersion = 2;
 	private const int PanelsVersion = 3;
 
@@ -43,13 +44,13 @@ public static class VrSettings
 
 	public static bool SpectatorLook = false;
 
-	public static bool SmoothTurn = true;
+	public static bool SmoothTurn = false;
 	public static float SmoothTurnSpeed = 120f;
 	public static float SnapTurnAngle = 45f;
 	public static float SnapTurnThreshold = 0.7f;
 	public static float SnapTurnRelease = 0.3f;
 
-	public static bool Tunneling = false;
+	public static bool Tunneling = true;
 	public static float TunnelingStrength = 0.6f;
 	public static float TunnelingSpeed = 1.5f;
 	public static float TunnelingFallSpeed = 3f;
@@ -200,6 +201,78 @@ public static class VrSettings
 		HandOffsetRight = config.GetValue("hands", "offset_right", HandOffsetRight).AsVector3();
 
 		GD.Print("[PratfallVR] hand calibration loaded");
+	}
+
+	public static void SaveSettings()
+	{
+		ConfigFile config = new ConfigFile();
+
+		config.SetValue("gameplay", "auto_grab", AutoGrab);
+		config.SetValue("gameplay", "interaction_lines", Grab);
+		config.SetValue("gameplay", "pickaxe_line", PickaxeLine);
+		config.SetValue("gameplay", "pickaxe_range", PickaxeRange);
+		config.SetValue("gameplay", "double_hand", DoubleHand);
+		config.SetValue("gameplay", "head_tilt", HeadTilt);
+		config.SetValue("gameplay", "net_sync", NetSync);
+
+		config.SetValue("hud", "hide_controllers", HideControllers);
+		config.SetValue("hud", "hide_crosshair", HideCrosshair);
+		config.SetValue("hud", "hide_prompts", HidePrompts);
+		config.SetValue("hud", "markers", Markers);
+		config.SetValue("hud", "marker_angle", MarkerAngle);
+		config.SetValue("hud", "glyphs", VrGlyphs);
+
+		config.SetValue("comfort", "smooth_turn", SmoothTurn);
+		config.SetValue("comfort", "turn_speed", SmoothTurnSpeed);
+		config.SetValue("comfort", "snap_angle", SnapTurnAngle);
+		config.SetValue("comfort", "camera_roll", CameraRoll);
+		config.SetValue("comfort", "tunneling", Tunneling);
+		config.SetValue("comfort", "tunneling_strength", TunnelingStrength);
+
+		config.SetValue("graphics", "sharp_image", SharpImage);
+		config.SetValue("graphics", "render_scale", RenderScale);
+		config.SetValue("graphics", "msaa", Msaa);
+		config.SetValue("graphics", "disable_ao", DisableAo);
+
+		config.Save(SettingsPath);
+	}
+
+	public static void LoadSettings()
+	{
+		ConfigFile config = new ConfigFile();
+		if (config.Load(SettingsPath) != Error.Ok)
+		{
+			return;
+		}
+
+		AutoGrab = config.GetValue("gameplay", "auto_grab", AutoGrab).AsBool();
+		Grab = config.GetValue("gameplay", "interaction_lines", Grab).AsBool();
+		PickaxeLine = config.GetValue("gameplay", "pickaxe_line", PickaxeLine).AsBool();
+		PickaxeRange = config.GetValue("gameplay", "pickaxe_range", PickaxeRange).AsInt32();
+		DoubleHand = config.GetValue("gameplay", "double_hand", DoubleHand).AsBool();
+		HeadTilt = config.GetValue("gameplay", "head_tilt", HeadTilt).AsBool();
+		NetSync = config.GetValue("gameplay", "net_sync", NetSync).AsBool();
+
+		HideControllers = config.GetValue("hud", "hide_controllers", HideControllers).AsBool();
+		HideCrosshair = config.GetValue("hud", "hide_crosshair", HideCrosshair).AsBool();
+		HidePrompts = config.GetValue("hud", "hide_prompts", HidePrompts).AsBool();
+		Markers = config.GetValue("hud", "markers", Markers).AsBool();
+		MarkerAngle = config.GetValue("hud", "marker_angle", MarkerAngle).AsSingle();
+		VrGlyphs = config.GetValue("hud", "glyphs", VrGlyphs).AsBool();
+
+		SmoothTurn = config.GetValue("comfort", "smooth_turn", SmoothTurn).AsBool();
+		SmoothTurnSpeed = config.GetValue("comfort", "turn_speed", SmoothTurnSpeed).AsSingle();
+		SnapTurnAngle = config.GetValue("comfort", "snap_angle", SnapTurnAngle).AsSingle();
+		CameraRoll = config.GetValue("comfort", "camera_roll", CameraRoll).AsBool();
+		Tunneling = config.GetValue("comfort", "tunneling", Tunneling).AsBool();
+		TunnelingStrength = config.GetValue("comfort", "tunneling_strength", TunnelingStrength).AsSingle();
+
+		SharpImage = config.GetValue("graphics", "sharp_image", SharpImage).AsBool();
+		RenderScale = Mathf.Clamp(config.GetValue("graphics", "render_scale", RenderScale).AsSingle(), 0.5f, 2f);
+		Msaa = Mathf.Clamp(config.GetValue("graphics", "msaa", Msaa).AsInt32(), 0, 4);
+		DisableAo = config.GetValue("graphics", "disable_ao", DisableAo).AsBool();
+
+		GD.Print($"[PratfallVR] settings loaded from {ProjectSettings.GlobalizePath(SettingsPath)}");
 	}
 
 	public static void SaveScale()

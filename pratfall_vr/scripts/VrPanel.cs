@@ -88,7 +88,11 @@ public partial class VrPanel : Control
 		close.CustomMinimumSize = new Vector2(520f, 124f);
 		close.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
 		close.AddThemeFontSizeOverride("font_size", 54);
-		close.Pressed += () => Visible = false;
+		close.Pressed += () =>
+		{
+			Visible = false;
+			VrSettings.SaveSettings();
+		};
 		column.AddChild(close);
 
 		Show(0);
@@ -322,7 +326,11 @@ public partial class VrPanel : Control
 			};
 			choice.CustomMinimumSize = new Vector2(260f, 96f);
 			choice.AddThemeFontSizeOverride("font_size", 36);
-			choice.Pressed += () => apply(index);
+			choice.Pressed += () =>
+			{
+				apply(index);
+				VrSettings.SaveSettings();
+			};
 			row.AddChild(choice);
 		}
 	}
@@ -374,6 +382,7 @@ public partial class VrPanel : Control
 			apply((float)changed);
 			readout.Text = string.Format(format, (float)changed);
 		};
+		slider.DragEnded += _ => VrSettings.SaveSettings();
 		cell.AddChild(slider);
 	}
 
@@ -560,7 +569,11 @@ public partial class VrPanel : Control
 		};
 		toggle.CustomMinimumSize = new Vector2(740f, 104f);
 		toggle.AddThemeFontSizeOverride("font_size", 40);
-		toggle.Toggled += pressed => apply(pressed);
+		toggle.Toggled += pressed =>
+		{
+			apply(pressed);
+			VrSettings.SaveSettings();
+		};
 		parent.AddChild(toggle);
 		return toggle;
 	}
@@ -568,5 +581,10 @@ public partial class VrPanel : Control
 	public void Toggle()
 	{
 		Visible = !Visible;
+
+		if (!Visible)
+		{
+			VrSettings.SaveSettings();
+		}
 	}
 }
