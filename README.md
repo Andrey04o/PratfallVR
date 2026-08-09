@@ -4,6 +4,10 @@
 
 PratfallVR is a mod that adds full 6DOF VR support into [Pratfall](https://store.steampowered.com/app/4244510/Pratfall/).
 
+# Trailer
+
+[![Watch the PratfallVR trailer](https://img.youtube.com/vi/dmTNpANhgVA/maxresdefault.jpg)](https://youtu.be/dmTNpANhgVA)
+
 # Install
 
 Subscribe on the Steam Workshop, or drop the mod folder into:
