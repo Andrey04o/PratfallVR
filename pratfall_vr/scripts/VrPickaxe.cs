@@ -22,6 +22,10 @@ public partial class VrPickaxe : Node3D
 	private bool _rightHeld;
 	private bool _vanillaAiming;
 	private VrSlotPointer _pointer;
+	private bool _aiming;
+	private bool _struck;
+	private float _hitDistance;
+	private Vector3 _hitNormal;
 
 	public bool HeldInLeft { get; private set; }
 
@@ -94,6 +98,7 @@ public partial class VrPickaxe : Node3D
 	{
 		if (!GodotObject.IsInstanceValid(_player) || _input == null || _triggers == null || VrUi.IsMenuMode())
 		{
+			_aiming = false;
 			_hands.HideAimReticle();
 			return;
 		}
@@ -189,8 +194,41 @@ public partial class VrPickaxe : Node3D
 		_aim.RotationDegrees = VrSettings.PickaxeAimEuler;
 	}
 
+	public override void _PhysicsProcess(double delta)
+	{
+		if (!_aiming || !GodotObject.IsInstanceValid(_aim))
+		{
+			_struck = false;
+			return;
+		}
+
+		PhysicsDirectSpaceState3D space = _aim.GetWorld3D().DirectSpaceState;
+		if (space == null)
+		{
+			return;
+		}
+
+		Vector3 origin = _aim.GlobalPosition;
+		PhysicsRayQueryParameters3D query = new PhysicsRayQueryParameters3D
+		{
+			From = origin,
+			To = origin + _aim.GlobalBasis.Z * VrSettings.PickaxeRange,
+			CollisionMask = PickaxeMask
+		};
+
+		Godot.Collections.Dictionary hit = space.IntersectRay(query);
+		_struck = hit.Count > 0;
+		if (_struck)
+		{
+			_hitDistance = origin.DistanceTo((Vector3)hit["position"]);
+			_hitNormal = (Vector3)hit["normal"];
+		}
+	}
+
 	private void UpdateAim()
 	{
+		_aiming = false;
+
 		if (!GodotObject.IsInstanceValid(_aim)
 			|| (!VrSettings.DoubleHand && (!GodotObject.IsInstanceValid(_mesh) || !_mesh.Visible)))
 		{
@@ -212,16 +250,9 @@ public partial class VrPickaxe : Node3D
 		float range = VrSettings.PickaxeRange;
 
 
-		PhysicsRayQueryParameters3D query = new PhysicsRayQueryParameters3D
-		{
-			From = origin,
-			To = origin + forward * range,
-			CollisionMask = PickaxeMask
-		};
-
-		Godot.Collections.Dictionary hit = _aim.GetWorld3D().DirectSpaceState.IntersectRay(query);
-		bool struck = hit.Count > 0;
-		Vector3 end = struck ? (Vector3)hit["position"] : query.To;
+		_aiming = true;
+		bool struck = _struck;
+		Vector3 end = origin + forward * (struck ? _hitDistance : range);
 
 		if (VrSettings.PickaxeLine)
 		{
@@ -234,7 +265,7 @@ public partial class VrPickaxe : Node3D
 
 		if (struck)
 		{
-			_hands.ShowAimReticle(end, (Vector3)hit["normal"], origin.DistanceTo(end));
+			_hands.ShowAimReticle(end, _hitNormal, _hitDistance);
 		}
 		else
 		{

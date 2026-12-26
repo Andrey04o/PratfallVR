@@ -47,6 +47,8 @@ public partial class VrHands : Node3D
 	private bool _rightJustReleased;
 	private bool _leftJustPressed;
 
+	public bool PointerHeld => _rightHeld;
+
 	public bool PointerJustPressed => _rightJustPressed;
 
 	public bool PointerJustReleased => _rightJustReleased;

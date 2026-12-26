@@ -39,6 +39,20 @@ public partial class VrHandIk : SkeletonModifier3D
 
 	public bool Suspended { get; set; }
 
+	public void AttachTo(Skeleton3D skeleton)
+	{
+		skeleton.AddChild(this);
+
+		foreach (Node child in skeleton.GetChildren())
+		{
+			if (child is PhysicsBoneAnchor)
+			{
+				skeleton.MoveChild(this, child.GetIndex());
+				return;
+			}
+		}
+	}
+
 	public void Setup(VrHands hands)
 	{
 		_hands = hands;

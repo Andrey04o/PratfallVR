@@ -175,7 +175,7 @@ public partial class VrGraphics : Node
 
 		if (_dynamic && DynamicResolutionManager.Instance.IsValid())
 		{
-			DynamicResolutionManager.Instance.Enable();
+			SettingsManager.Current.Video.ApplyDynamicResolution();
 		}
 	}
 

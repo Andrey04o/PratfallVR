@@ -8,6 +8,7 @@ public partial class VrPing : Node3D
 	private Player _player;
 	private PlayerPingingComponent _ping;
 	private bool _held;
+	private bool _pending;
 
 	public void Setup(VrHands hands)
 	{
@@ -43,7 +44,17 @@ public partial class VrPing : Node3D
 
 	public override void _Process(double delta)
 	{
-		if (!GodotObject.IsInstanceValid(_player) || _ping == null || VrUi.IsMenuMode())
+		if (!GodotObject.IsInstanceValid(_player) || !GodotObject.IsInstanceValid(_ping))
+		{
+			return;
+		}
+
+		if (_ping.ProcessMode != ProcessModeEnum.Disabled)
+		{
+			_ping.ProcessMode = ProcessModeEnum.Disabled;
+		}
+
+		if (VrUi.IsMenuMode())
 		{
 			return;
 		}
@@ -55,10 +66,26 @@ public partial class VrPing : Node3D
 
 		if (pressed && !_held)
 		{
-			Fire(controller);
+			_pending = true;
 		}
 
 		_held = pressed;
+	}
+
+	public override void _PhysicsProcess(double delta)
+	{
+		if (!_pending)
+		{
+			return;
+		}
+
+		_pending = false;
+
+		XRController3D controller = _hands.Right;
+		if (GodotObject.IsInstanceValid(_player) && _ping != null && GodotObject.IsInstanceValid(controller))
+		{
+			Fire(controller);
+		}
 	}
 
 	private void Fire(XRController3D controller)
@@ -70,9 +97,10 @@ public partial class VrPing : Node3D
 
 		Vector3 origin = controller.GlobalPosition;
 		Vector3 direction = -controller.GlobalBasis.Z;
+		PhysicsDirectSpaceState3D space = GetWorld3D().DirectSpaceState;
 
-		if (!PhysicsHelper.RaycastGround(
-			GetWorld3D().DirectSpaceState,
+		if (space == null || !PhysicsHelper.RaycastGround(
+			space,
 			origin,
 			origin + direction * _ping.Range,
 			out Vector3 hit,

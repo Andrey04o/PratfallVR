@@ -239,7 +239,7 @@ public partial class VrNetSync : Node
 
 		remote.Ik = new VrHandIk { Name = "VrRemoteIk", Suspended = true };
 		remote.Ik.SetTargets(remote.Left, remote.Right);
-		skeleton.AddChild(remote.Ik);
+		remote.Ik.AttachTo(skeleton);
 		remote.Ik.Resolve(player, skeleton);
 
 		_remotes[id] = remote;

@@ -8,6 +8,7 @@ public static class ModEntry
 	private static VrMenuButton _menuButton;
 	private static VrNetSync _netSync;
 	private static VrPhotoCamera _photo;
+	private static VrPaintBridge _paintBridge;
 
 	public static void ModInit()
 	{
@@ -29,6 +30,7 @@ public static class ModEntry
 
 			AttachPhotoCamera();
 			AttachRig();
+			AttachPaintBridge();
 		}
 		catch (Exception e)
 		{
@@ -69,6 +71,12 @@ public static class ModEntry
 				_photo.QueueFree();
 			}
 			_photo = null;
+
+			if (GodotObject.IsInstanceValid(_paintBridge))
+			{
+				_paintBridge.QueueFree();
+			}
+			_paintBridge = null;
 
 			VrSmokeTest.Shutdown();
 			GD.Print("[PratfallVR] unloaded");
@@ -122,6 +130,18 @@ public static class ModEntry
 
 		_photo = new VrPhotoCamera { Name = "VrPhotoCamera" };
 		Game.RootNode.AddChild(_photo);
+	}
+
+	private static void AttachPaintBridge()
+	{
+		if (!GodotObject.IsInstanceValid(Game.RootNode))
+		{
+			return;
+		}
+
+		_paintBridge = new VrPaintBridge { Name = VrPaintBridge.NodeName };
+		Game.RootNode.AddChild(_paintBridge);
+		GD.Print($"[PratfallVR] paint bridge attached as '{_paintBridge.GetPath()}'");
 	}
 
 	private static void AttachRig()

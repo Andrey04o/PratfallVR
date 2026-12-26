@@ -66,6 +66,10 @@ public partial class VrRig : Node3D
 
 	public static VrRig Instance { get; private set; }
 
+	public VrHands Hands => _hands;
+
+	public VrUi Ui => _ui;
+
 	public bool BothGripsHeld =>
 		GodotObject.IsInstanceValid(_input) && _input.GripLeft && _input.GripRight;
 
@@ -216,6 +220,15 @@ public partial class VrRig : Node3D
 		_leftUi.Setup(_camera, new Vector2I(640, 1010), VrSettings.LeftPanelOffset, VrSettings.LeftPanelEuler);
 		_leftUi.Add("HitPointsBarBox", new Vector2(0f, 0f));
 		_leftUi.Add("ToolsContainer", new Vector2(130f, 355f));
+		_leftUi.Add(hud => hud.BuffBar, new Vector2(130f, 230f), bar =>
+		{
+			if (bar is BoxContainer box)
+			{
+				box.Alignment = BoxContainer.AlignmentMode.Begin;
+			}
+			bar.GrowHorizontal = Control.GrowDirection.End;
+			bar.GrowVertical = Control.GrowDirection.End;
+		});
 		_hands.Left.AddChild(_leftUi);
 
 		_rightUi = new VrHandUi { Name = "VrRightUi" };
@@ -224,7 +237,6 @@ public partial class VrRig : Node3D
 		_rightUi.Add("InventorySlots", new Vector2(13f, 140f));
 		_rightUi.Add(_ => DepthMeterUIController.Instance?.Parent, new Vector2(790f, 20f));
 		_rightUi.Add(hud => hud.ModeIcon, new Vector2(615f, 14f));
-		_rightUi.Add(hud => hud.IsSpeakingIndicator, new Vector2(705f, 14f));
 		_hands.Right.AddChild(_rightUi);
 
 		_promptUi = new VrHandUi { Name = "VrPromptUi" };
@@ -857,7 +869,7 @@ public partial class VrRig : Node3D
 
 		_handIk = new VrHandIk { Name = "VrHandIk" };
 		_handIk.Setup(_hands);
-		skeleton.AddChild(_handIk);
+		_handIk.AttachTo(skeleton);
 		_handIk.Resolve(_player, skeleton);
 	}
 

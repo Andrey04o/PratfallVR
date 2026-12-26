@@ -1,8 +1,8 @@
 {
   "Name": "Pratfall VR",
-  "Version": "1.0.0",
-  "Description": "Digging down in VR\n\nThis mod adds full 6DOF VR support into Pratfall.\n\nTo launch the game in VR, add this to the game's Steam launch options:\n--xr-mode on\n\nIn multiplayer, everyone needs to install this mod to see your hand and head movements, including players who play without VR.\n\nYou can find the source code here: https://github.com/Andrey04o/PratfallVR\n\nAlso check out my VR mod for PEAK, PeakVR - https://github.com/Andrey04o/PeakVR",
+  "Version": "1.0.1",
+  "Description": "Digging down in VR\n\nThis mod adds full 6DOF VR support into Pratfall.\n\nTo launch the game in VR, add this to the game's Steam launch options:\n--xr-mode on\n\nIn multiplayer, everyone needs to install this mod to see your hand and head movements, including players who play without VR.\n\nYou can find the source code here: https://github.com/Andrey04o/PratfallVR\n\nCheck out my other mods:\nMirror In Park - https://steamcommunity.com/sharedfiles/filedetails/?id=3779859170\nPaint Yourself - https://steamcommunity.com/sharedfiles/filedetails/?id=3794695782\n\nAlso check out my VR mod for PEAK, PeakVR - https://github.com/Andrey04o/PeakVR",
   "Author": "Andrey04o",
   "Assembly": "PratfallVR.dll",
-  "AutoLoad": true
+  "AutoLoad": false
 }
